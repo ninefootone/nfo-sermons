@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+
+# Dependencies
+/vendor/
+/node_modules/
+
+# Secrets and local config — never commit these
+.env
+*.env
+*.key
+
+# Editor / logs
+.idea/
+.vscode/
+*.log
