@@ -41,7 +41,9 @@ function nfo_sermons_register_post_type() {
 			'menu_icon'    => 'dashicons-microphone',
 			'menu_position'=> 5,
 			// No 'editor': WordPress then uses the classic edit screen.
-			'supports'     => array( 'title', 'thumbnail', 'excerpt' ),
+			// 'custom-fields' is needed for the registered meta to appear in
+			// the REST API; its meta box is removed below.
+			'supports'     => array( 'title', 'thumbnail', 'excerpt', 'custom-fields' ),
 			'has_archive'  => 'sermons',
 			'rewrite'      => array(
 				'slug'       => 'sermons',
@@ -53,9 +55,11 @@ function nfo_sermons_register_post_type() {
 add_action( 'init', 'nfo_sermons_register_post_type' );
 
 /**
- * Relabel the excerpt box as a plain "Description (optional)".
+ * Remove the raw Custom Fields box (fields are edited through ACF) and
+ * relabel the excerpt box as a plain "Description (optional)".
  */
 function nfo_sermons_excerpt_box() {
+	remove_meta_box( 'postcustom', NFO_SERMON_POST_TYPE, 'normal' );
 	remove_meta_box( 'postexcerpt', NFO_SERMON_POST_TYPE, 'normal' );
 	add_meta_box(
 		'postexcerpt',
