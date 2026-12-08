@@ -1,0 +1,87 @@
+<?php
+/**
+ * Sermon taxonomies.
+ *
+ * Every taxonomy is registered as hierarchical so the classic edit screen
+ * shows a checkbox list. The non-hierarchical "tag" box splits on commas,
+ * which breaks names like "Mark: Who do you say I am, then?". Nothing uses
+ * parent terms. ACF type-ahead pickers replace these boxes in step 6.
+ *
+ * Keys are fixed. Slugs are defaults until the settings page (step 4).
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Taxonomy definitions: key => [ default slug, singular, plural ].
+ *
+ * @return array<string, array{0:string,1:string,2:string}>
+ */
+function nfo_sermons_taxonomy_definitions() {
+	$taxonomies = array(
+		'series'      => array( 'series', __( 'Series', 'nfo-sermons' ), __( 'Series', 'nfo-sermons' ) ),
+		'nfo_speaker' => array( 'speaker', __( 'Speaker', 'nfo-sermons' ), __( 'Speakers', 'nfo-sermons' ) ),
+		'nfo_church'  => array( 'church', __( 'Church', 'nfo-sermons' ), __( 'Churches', 'nfo-sermons' ) ),
+		'nfo_book'    => array( 'book', __( 'Bible Book', 'nfo-sermons' ), __( 'Bible Books', 'nfo-sermons' ) ),
+		'nfo_service' => array( 'service', __( 'Service', 'nfo-sermons' ), __( 'Services', 'nfo-sermons' ) ),
+		'nfo_tags'    => array( 'topic', __( 'Topic', 'nfo-sermons' ), __( 'Topics', 'nfo-sermons' ) ),
+	);
+
+	// The service module can be switched off (setting comes in step 4).
+	if ( ! apply_filters( 'nfo_sermons_service_enabled', true ) ) {
+		unset( $taxonomies['nfo_service'] );
+	}
+
+	return $taxonomies;
+}
+
+function nfo_sermons_register_taxonomies() {
+	foreach ( nfo_sermons_taxonomy_definitions() as $key => $def ) {
+		list( $slug, $singular, $plural ) = $def;
+
+		register_taxonomy(
+			$key,
+			NFO_SERMON_POST_TYPE,
+			array(
+				'labels'            => array(
+					'name'          => $plural,
+					'singular_name' => $singular,
+					'menu_name'     => $plural,
+					/* translators: %s: taxonomy name, plural */
+					'all_items'     => sprintf( __( 'All %s', 'nfo-sermons' ), $plural ),
+					/* translators: %s: taxonomy name, singular */
+					'edit_item'     => sprintf( __( 'Edit %s', 'nfo-sermons' ), $singular ),
+					/* translators: %s: taxonomy name, singular */
+					'add_new_item'  => sprintf( __( 'Add New %s', 'nfo-sermons' ), $singular ),
+					/* translators: %s: taxonomy name, plural */
+					'search_items'  => sprintf( __( 'Search %s', 'nfo-sermons' ), $plural ),
+					/* translators: %s: taxonomy name, plural */
+					'not_found'     => sprintf( __( 'No %s found.', 'nfo-sermons' ), strtolower( $plural ) ),
+				),
+				'public'            => true,
+				'hierarchical'      => true,
+				'show_in_rest'      => true,
+				'show_admin_column' => true,
+				'rewrite'           => array(
+					'slug'         => $slug,
+					'with_front'   => false,
+					'hierarchical' => false,
+				),
+			)
+		);
+	}
+}
+add_action( 'init', 'nfo_sermons_register_taxonomies' );
+
+/**
+ * Hide the "Parent" dropdown on the term screens: these taxonomies are only
+ * hierarchical for the checkbox UI.
+ */
+function nfo_sermons_hide_term_parent() {
+	$screen = get_current_screen();
+	if ( $screen && in_array( $screen->taxonomy, array_keys( nfo_sermons_taxonomy_definitions() ), true ) ) {
+		echo '<style>.term-parent-wrap{display:none}</style>';
+	}
+}
+add_action( 'admin_head-edit-tags.php', 'nfo_sermons_hide_term_parent' );
+add_action( 'admin_head-term.php', 'nfo_sermons_hide_term_parent' );

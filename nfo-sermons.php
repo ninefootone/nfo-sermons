@@ -1,0 +1,37 @@
+<?php
+/**
+ * Plugin Name:       NFO Sermons
+ * Description:       Sermons, series, speakers and churches. Works without ACF or Elementor.
+ * Version:           0.1.0
+ * Requires at least: 6.4
+ * Requires PHP:      8.0
+ * Author:            Ninefootone
+ * Text Domain:       nfo-sermons
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+define( 'NFO_SERMONS_VERSION', '0.1.0' );
+define( 'NFO_SERMONS_FILE', __FILE__ );
+define( 'NFO_SERMONS_DIR', plugin_dir_path( __FILE__ ) );
+
+require_once NFO_SERMONS_DIR . 'includes/post-type.php';
+require_once NFO_SERMONS_DIR . 'includes/taxonomies.php';
+require_once NFO_SERMONS_DIR . 'includes/books.php';
+
+/**
+ * Activation: register everything, seed the 66 books, then flush rewrites
+ * so /sermons/ and the taxonomy URLs work straight away.
+ */
+function nfo_sermons_activate() {
+	nfo_sermons_register_post_type();
+	nfo_sermons_register_taxonomies();
+	nfo_sermons_seed_books();
+	flush_rewrite_rules();
+}
+register_activation_hook( __FILE__, 'nfo_sermons_activate' );
+
+function nfo_sermons_deactivate() {
+	flush_rewrite_rules();
+}
+register_deactivation_hook( __FILE__, 'nfo_sermons_deactivate' );
