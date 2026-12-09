@@ -26,7 +26,7 @@ function nfo_sermons_setting_defaults() {
 		'show_audio_url'     => '0',
 		// Order.
 		'series_order'       => 'ASC',  // Oldest first inside a series.
-		'same_day_order'     => 'ASC',  // Morning first on the same day.
+		'same_day_order'     => 'ASC',  // Earliest first on the same day.
 		'featured_count'     => '1',    // Elementor query nfo_featured.
 		// Default download labels.
 		'download_1_label'   => __( 'Sermon notes', 'nfo-sermons' ),
@@ -83,7 +83,7 @@ function nfo_sermons_setting_fields() {
 			'intro'  => __( 'The main sermon listing is always newest first.', 'nfo-sermons' ),
 			'fields' => array(
 				'series_order'   => array( 'order', __( 'Inside a series', 'nfo-sermons' ), '', array( 'ASC' => __( 'Oldest first', 'nfo-sermons' ), 'DESC' => __( 'Newest first', 'nfo-sermons' ) ) ),
-				'same_day_order' => array( 'order', __( 'Sermons on the same day', 'nfo-sermons' ), '', array( 'ASC' => __( 'Morning first', 'nfo-sermons' ), 'DESC' => __( 'Evening first', 'nfo-sermons' ) ) ),
+				'same_day_order' => array( 'order', __( 'Sermons on the same day', 'nfo-sermons' ), __( 'Uses each sermon\'s time, or its service\'s usual time, so it works for any number of services in a day.', 'nfo-sermons' ), array( 'ASC' => __( 'Earliest first (e.g. morning, afternoon, evening)', 'nfo-sermons' ), 'DESC' => __( 'Latest first (e.g. evening, afternoon, morning)', 'nfo-sermons' ) ) ),
 				'featured_count' => array( 'int', __( 'Featured sermons', 'nfo-sermons' ), __( 'How many of the latest sermons the Elementor "nfo_featured" query shows. "nfo_main" leaves them out on page 1.', 'nfo-sermons' ) ),
 			),
 		),

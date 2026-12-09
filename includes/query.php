@@ -11,7 +11,7 @@
  * - Main listing and church/speaker/book/service/topic archives: newest day first.
  * - A series (its archive, or any query filtered to one series): the
  *   "Inside a series" setting (default oldest first).
- * - Same day: the "Sermons on the same day" setting (default morning first).
+ * - Same day: the "Sermons on the same day" setting (default earliest first).
  * - Any other sermon query sorted by date (Elementor Loop Grid, Gutenberg
  *   Query Loop): newest first, or oldest first if it asks for ASC.
  * - A query sorted by anything else (title, random, a meta field) is left alone.
