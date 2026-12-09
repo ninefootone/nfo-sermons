@@ -71,7 +71,9 @@ function nfo_sermons_register_taxonomies() {
 		);
 	}
 }
-add_action( 'init', 'nfo_sermons_register_taxonomies' );
+// Priority 0: ACF builds its field groups on init priority 5 and needs the
+// taxonomies to exist by then.
+add_action( 'init', 'nfo_sermons_register_taxonomies', 0 );
 
 /**
  * Hide the "Parent" dropdown on the term screens: these taxonomies are only

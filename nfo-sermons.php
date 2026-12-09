@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       NFO Sermons
  * Description:       Sermons, series, speakers and churches. Works without ACF or Elementor.
- * Version:           0.2.0
+ * Version:           0.3.0
  * Requires at least: 6.4
  * Requires PHP:      8.0
  * Author:            Ninefootone
@@ -11,7 +11,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'NFO_SERMONS_VERSION', '0.2.0' );
+define( 'NFO_SERMONS_VERSION', '0.3.0' );
 define( 'NFO_SERMONS_FILE', __FILE__ );
 define( 'NFO_SERMONS_DIR', plugin_dir_path( __FILE__ ) );
 
@@ -20,6 +20,20 @@ require_once NFO_SERMONS_DIR . 'includes/taxonomies.php';
 require_once NFO_SERMONS_DIR . 'includes/books.php';
 require_once NFO_SERMONS_DIR . 'includes/fields.php';
 require_once NFO_SERMONS_DIR . 'includes/meta.php';
+require_once NFO_SERMONS_DIR . 'includes/save.php';
+require_once NFO_SERMONS_DIR . 'acf/field-groups.php';
+
+/**
+ * Without ACF the plugin still works (data, URLs, saving), but there is no
+ * way to edit sermon fields, so say so.
+ */
+function nfo_sermons_acf_notice() {
+	if ( class_exists( 'ACF' ) || ! current_user_can( 'activate_plugins' ) ) {
+		return;
+	}
+	echo '<div class="notice notice-warning"><p>' . esc_html__( 'NFO Sermons: Advanced Custom Fields Pro is not active, so sermon fields (date, passage, audio, downloads) can\'t be edited. Sermons and their pages still work.', 'nfo-sermons' ) . '</p></div>';
+}
+add_action( 'admin_notices', 'nfo_sermons_acf_notice' );
 
 /**
  * Activation: register everything, seed the 66 books, then flush rewrites

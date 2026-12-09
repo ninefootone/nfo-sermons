@@ -100,5 +100,5 @@ function nfo_sermons_register_meta() {
 		}
 	}
 }
-// After the taxonomies (priority 10) so taxonomy_exists() is accurate.
+// After the taxonomies (priority 0) so taxonomy_exists() is accurate.
 add_action( 'init', 'nfo_sermons_register_meta', 20 );

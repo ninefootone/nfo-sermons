@@ -52,7 +52,7 @@ function nfo_sermons_register_post_type() {
 		)
 	);
 }
-add_action( 'init', 'nfo_sermons_register_post_type' );
+add_action( 'init', 'nfo_sermons_register_post_type', 0 );
 
 /**
  * Remove the raw Custom Fields box (fields are edited through ACF) and
