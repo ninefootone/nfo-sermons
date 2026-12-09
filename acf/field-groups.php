@@ -87,7 +87,7 @@ function nfo_sermons_register_acf_groups() {
 	// Audio tab.
 	$fields[] = nfo_sermons_acf_tab( 'audio', __( 'Audio', 'nfo-sermons' ) );
 	$fields[] = nfo_sermons_acf_field( 'nfo_sermon_audio_id', $f['nfo_sermon_audio_id'], array( 'mime_types' => 'mp3,m4a' ) );
-	if ( apply_filters( 'nfo_sermons_show_audio_url', false ) ) { // Setting in step 4.
+	if ( '1' === nfo_sermons_setting( 'show_audio_url' ) ) {
 		$fields[] = nfo_sermons_acf_field( 'nfo_sermon_audiourl', $f['nfo_sermon_audiourl'] );
 	}
 	for ( $i = 2; $i <= 4; $i++ ) {
@@ -106,8 +106,13 @@ function nfo_sermons_register_acf_groups() {
 	for ( $i = 1; $i <= 4; $i++ ) {
 		$logic = 1 === $i ? 0 : nfo_sermons_acf_shown_if_filled( 'nfo_sermon_download_' . ( $i - 1 ) . '_id', 'nfo_sermon_download_' . ( $i - 1 ) . '_url' );
 		foreach ( array( 'label', 'id', 'url' ) as $part ) {
-			$key      = "nfo_sermon_download_{$i}_{$part}";
-			$fields[] = nfo_sermons_acf_field( $key, $f[ $key ], array( 'conditional_logic' => $logic, 'wrapper' => array( 'width' => 'label' === $part ? 100 : 50 ) ) );
+			$key   = "nfo_sermon_download_{$i}_{$part}";
+			$extra = array( 'conditional_logic' => $logic, 'wrapper' => array( 'width' => 'label' === $part ? 100 : 50 ) );
+			if ( 'label' === $part ) {
+				// Shows the site default; left blank, the default is used.
+				$extra['placeholder'] = nfo_sermons_setting( "download_{$i}_label" );
+			}
+			$fields[] = nfo_sermons_acf_field( $key, $f[ $key ], $extra );
 		}
 	}
 

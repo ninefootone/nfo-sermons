@@ -7,7 +7,7 @@
  * which breaks names like "Mark: Who do you say I am, then?". Nothing uses
  * parent terms. ACF type-ahead pickers replace these boxes in step 6.
  *
- * Keys are fixed. Slugs are defaults until the settings page (step 4).
+ * Keys are fixed. Slugs come from Sermons → Settings.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -19,16 +19,16 @@ defined( 'ABSPATH' ) || exit;
  */
 function nfo_sermons_taxonomy_definitions() {
 	$taxonomies = array(
-		'series'      => array( 'series', __( 'Series', 'nfo-sermons' ), __( 'Series', 'nfo-sermons' ) ),
-		'nfo_speaker' => array( 'speaker', __( 'Speaker', 'nfo-sermons' ), __( 'Speakers', 'nfo-sermons' ) ),
-		'nfo_church'  => array( 'church', __( 'Church', 'nfo-sermons' ), __( 'Churches', 'nfo-sermons' ) ),
-		'nfo_book'    => array( 'book', __( 'Bible Book', 'nfo-sermons' ), __( 'Bible Books', 'nfo-sermons' ) ),
-		'nfo_service' => array( 'service', __( 'Service', 'nfo-sermons' ), __( 'Services', 'nfo-sermons' ) ),
-		'nfo_tags'    => array( 'topic', __( 'Topic', 'nfo-sermons' ), __( 'Topics', 'nfo-sermons' ) ),
+		'series'      => array( nfo_sermons_setting( 'slug_series' ), __( 'Series', 'nfo-sermons' ), __( 'Series', 'nfo-sermons' ) ),
+		'nfo_speaker' => array( nfo_sermons_setting( 'slug_speaker' ), __( 'Speaker', 'nfo-sermons' ), __( 'Speakers', 'nfo-sermons' ) ),
+		'nfo_church'  => array( nfo_sermons_setting( 'slug_church' ), __( 'Church', 'nfo-sermons' ), __( 'Churches', 'nfo-sermons' ) ),
+		'nfo_book'    => array( nfo_sermons_setting( 'slug_book' ), __( 'Bible Book', 'nfo-sermons' ), __( 'Bible Books', 'nfo-sermons' ) ),
+		'nfo_service' => array( nfo_sermons_setting( 'slug_service' ), __( 'Service', 'nfo-sermons' ), __( 'Services', 'nfo-sermons' ) ),
+		'nfo_tags'    => array( nfo_sermons_setting( 'slug_topic' ), __( 'Topic', 'nfo-sermons' ), __( 'Topics', 'nfo-sermons' ) ),
 	);
 
-	// The service module can be switched off (setting comes in step 4).
-	if ( ! apply_filters( 'nfo_sermons_service_enabled', true ) ) {
+	// The service module can be switched off. Its terms stay in the database.
+	if ( '1' !== nfo_sermons_setting( 'service_enabled' ) ) {
 		unset( $taxonomies['nfo_service'] );
 	}
 
@@ -38,6 +38,10 @@ function nfo_sermons_taxonomy_definitions() {
 function nfo_sermons_register_taxonomies() {
 	foreach ( nfo_sermons_taxonomy_definitions() as $key => $def ) {
 		list( $slug, $singular, $plural ) = $def;
+
+		// One-church sites: churches stay registered (data and URLs kept)
+		// but disappear from the admin.
+		$show_ui = 'nfo_church' !== $key || '1' === nfo_sermons_setting( 'multi_church' );
 
 		register_taxonomy(
 			$key,
@@ -61,7 +65,8 @@ function nfo_sermons_register_taxonomies() {
 				'public'            => true,
 				'hierarchical'      => true,
 				'show_in_rest'      => true,
-				'show_admin_column' => true,
+				'show_ui'           => $show_ui,
+				'show_admin_column' => $show_ui,
 				'rewrite'           => array(
 					'slug'         => $slug,
 					'with_front'   => false,

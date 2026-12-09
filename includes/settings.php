@@ -1,0 +1,327 @@
+<?php
+/**
+ * Sermons → Settings. One option, nfo_sermons_settings (an array in
+ * wp_options; settings are not sermon data, so the "no serialized meta"
+ * rule doesn't apply).
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+const NFO_SERMONS_OPTION = 'nfo_sermons_settings';
+
+function nfo_sermons_setting_defaults() {
+	return array(
+		// URLs.
+		'slug_archive'       => 'sermons',
+		'slug_single'        => 'sermons',
+		'slug_series'        => 'series',
+		'slug_speaker'       => 'speaker',
+		'slug_church'        => 'church',
+		'slug_book'          => 'book',
+		'slug_service'       => 'service',
+		'slug_topic'         => 'topic',
+		// Features.
+		'multi_church'       => '1',
+		'service_enabled'    => '1',
+		'show_audio_url'     => '0',
+		// Order.
+		'series_order'       => 'ASC',  // Oldest first inside a series.
+		'same_day_order'     => 'ASC',  // Morning first on the same day.
+		'featured_count'     => '1',    // Elementor query nfo_featured.
+		// Default download labels.
+		'download_1_label'   => __( 'Sermon notes', 'nfo-sermons' ),
+		'download_2_label'   => __( 'Service sheet', 'nfo-sermons' ),
+		'download_3_label'   => __( 'Download', 'nfo-sermons' ),
+		'download_4_label'   => __( 'Download', 'nfo-sermons' ),
+		// Archive intro for templates.
+		'archive_intro_text'  => '',
+		'archive_intro_image' => '',
+	);
+}
+
+/**
+ * Read one setting (falls back to its default).
+ */
+function nfo_sermons_setting( $key ) {
+	static $cache = null;
+	if ( null === $cache ) {
+		$cache = wp_parse_args( (array) get_option( NFO_SERMONS_OPTION, array() ), nfo_sermons_setting_defaults() );
+	}
+	return $cache[ $key ] ?? null;
+}
+
+/**
+ * The settings, written out the same way for the page and for sanitising.
+ * type: slug | path | bool | order | int | text | textarea | image
+ */
+function nfo_sermons_setting_fields() {
+	return array(
+		'urls'      => array(
+			'title'  => __( 'Web addresses', 'nfo-sermons' ),
+			'intro'  => __( 'Changing these changes live URLs. Old addresses then need redirects.', 'nfo-sermons' ),
+			'fields' => array(
+				'slug_archive' => array( 'path', __( 'Sermon listing', 'nfo-sermons' ), __( 'Can be nested, e.g. resources/talks. A normal page at the same address is hidden by the listing.', 'nfo-sermons' ) ),
+				'slug_single'  => array( 'path', __( 'Single sermon', 'nfo-sermons' ), __( 'e.g. sermons gives /sermons/sermon-title/', 'nfo-sermons' ) ),
+				'slug_series'  => array( 'slug', __( 'Series', 'nfo-sermons' ) ),
+				'slug_speaker' => array( 'slug', __( 'Speaker', 'nfo-sermons' ) ),
+				'slug_church'  => array( 'slug', __( 'Church', 'nfo-sermons' ) ),
+				'slug_book'    => array( 'slug', __( 'Bible book', 'nfo-sermons' ) ),
+				'slug_service' => array( 'slug', __( 'Service', 'nfo-sermons' ) ),
+				'slug_topic'   => array( 'slug', __( 'Topic', 'nfo-sermons' ) ),
+			),
+		),
+		'features'  => array(
+			'title'  => __( 'Features', 'nfo-sermons' ),
+			'fields' => array(
+				'multi_church'    => array( 'bool', __( 'More than one church', 'nfo-sermons' ), __( 'Off hides Churches everywhere in the admin. Existing church tags are kept.', 'nfo-sermons' ) ),
+				'service_enabled' => array( 'bool', __( 'Services', 'nfo-sermons' ), __( 'Morning, Evening, Midweek… Off hides Services. Existing service tags are kept.', 'nfo-sermons' ) ),
+				'show_audio_url'  => array( 'bool', __( 'Audio URL field', 'nfo-sermons' ), __( 'Show a field for audio hosted elsewhere, as well as the upload.', 'nfo-sermons' ) ),
+			),
+		),
+		'order'     => array(
+			'title'  => __( 'Order', 'nfo-sermons' ),
+			'intro'  => __( 'The main sermon listing is always newest first.', 'nfo-sermons' ),
+			'fields' => array(
+				'series_order'   => array( 'order', __( 'Inside a series', 'nfo-sermons' ), '', array( 'ASC' => __( 'Oldest first', 'nfo-sermons' ), 'DESC' => __( 'Newest first', 'nfo-sermons' ) ) ),
+				'same_day_order' => array( 'order', __( 'Sermons on the same day', 'nfo-sermons' ), '', array( 'ASC' => __( 'Morning first', 'nfo-sermons' ), 'DESC' => __( 'Evening first', 'nfo-sermons' ) ) ),
+				'featured_count' => array( 'int', __( 'Featured sermons', 'nfo-sermons' ), __( 'How many of the latest sermons the Elementor "nfo_featured" query shows. "nfo_main" leaves them out on page 1.', 'nfo-sermons' ) ),
+			),
+		),
+		'downloads' => array(
+			'title'  => __( 'Default download labels', 'nfo-sermons' ),
+			'intro'  => __( 'Used when a download on a sermon has no label of its own.', 'nfo-sermons' ),
+			'fields' => array(
+				'download_1_label' => array( 'text', __( 'Download 1', 'nfo-sermons' ) ),
+				'download_2_label' => array( 'text', __( 'Download 2', 'nfo-sermons' ) ),
+				'download_3_label' => array( 'text', __( 'Download 3', 'nfo-sermons' ) ),
+				'download_4_label' => array( 'text', __( 'Download 4', 'nfo-sermons' ) ),
+			),
+		),
+		'archive'   => array(
+			'title'  => __( 'Sermon listing intro', 'nfo-sermons' ),
+			'intro'  => __( 'Optional text and image for the top of the sermon listing. Templates choose whether to show them.', 'nfo-sermons' ),
+			'fields' => array(
+				'archive_intro_text'  => array( 'textarea', __( 'Intro text', 'nfo-sermons' ) ),
+				'archive_intro_image' => array( 'image', __( 'Intro image', 'nfo-sermons' ) ),
+			),
+		),
+	);
+}
+
+function nfo_sermons_sanitize_settings( $input ) {
+	$input    = (array) $input;
+	$clean    = array();
+	$defaults = nfo_sermons_setting_defaults();
+
+	foreach ( nfo_sermons_setting_fields() as $section ) {
+		foreach ( $section['fields'] as $key => $def ) {
+			$value = isset( $input[ $key ] ) ? wp_unslash( $input[ $key ] ) : '';
+			switch ( $def[0] ) {
+				case 'path':
+					$parts = array_filter( array_map( 'sanitize_title', explode( '/', (string) $value ) ) );
+					$value = $parts ? implode( '/', $parts ) : $defaults[ $key ];
+					break;
+				case 'slug':
+					$value = sanitize_title( (string) $value );
+					$value = '' !== $value ? $value : $defaults[ $key ];
+					break;
+				case 'bool':
+					$value = $value ? '1' : '0';
+					break;
+				case 'order':
+					$value = 'DESC' === $value ? 'DESC' : 'ASC';
+					break;
+				case 'int':
+					$value = (string) min( 20, max( 0, (int) $value ) );
+					break;
+				case 'image':
+					$value = ctype_digit( (string) $value ) ? (string) $value : '';
+					break;
+				case 'textarea':
+					$value = sanitize_textarea_field( (string) $value );
+					break;
+				default:
+					$value = sanitize_text_field( (string) $value );
+			}
+			$clean[ $key ] = $value;
+		}
+	}
+
+	// Two taxonomies can't share a base.
+	$seen = array();
+	foreach ( array( 'slug_series', 'slug_speaker', 'slug_church', 'slug_book', 'slug_service', 'slug_topic' ) as $key ) {
+		if ( isset( $seen[ $clean[ $key ] ] ) ) {
+			add_settings_error( NFO_SERMONS_OPTION, $key, sprintf( /* translators: %s: slug */ __( 'Two taxonomies were set to "%s"; the second has been put back to its default.', 'nfo-sermons' ), $clean[ $key ] ) );
+			$clean[ $key ] = $defaults[ $key ];
+		}
+		$seen[ $clean[ $key ] ] = true;
+	}
+
+	return $clean;
+}
+
+function nfo_sermons_register_settings() {
+	register_setting(
+		'nfo_sermons',
+		NFO_SERMONS_OPTION,
+		array(
+			'type'              => 'object',
+			'sanitize_callback' => 'nfo_sermons_sanitize_settings',
+			'default'           => nfo_sermons_setting_defaults(),
+		)
+	);
+}
+add_action( 'admin_init', 'nfo_sermons_register_settings' );
+
+/**
+ * New slugs need new rewrite rules. Deleting the stored rules makes
+ * WordPress rebuild them on the next request, after the post type has been
+ * registered with the new slugs.
+ */
+function nfo_sermons_settings_saved( $old, $new ) {
+	foreach ( $new as $key => $value ) {
+		if ( ( 0 === strpos( $key, 'slug_' ) || in_array( $key, array( 'multi_church', 'service_enabled' ), true ) ) && ( $old[ $key ] ?? null ) !== $value ) {
+			delete_option( 'rewrite_rules' );
+			return;
+		}
+	}
+}
+add_action( 'update_option_' . NFO_SERMONS_OPTION, 'nfo_sermons_settings_saved', 10, 2 );
+add_action( 'add_option_' . NFO_SERMONS_OPTION, static fn() => delete_option( 'rewrite_rules' ) );
+
+function nfo_sermons_settings_menu() {
+	add_submenu_page(
+		'edit.php?post_type=' . NFO_SERMON_POST_TYPE,
+		__( 'Sermon settings', 'nfo-sermons' ),
+		__( 'Settings', 'nfo-sermons' ),
+		'manage_options',
+		'nfo-sermons-settings',
+		'nfo_sermons_settings_page'
+	);
+}
+add_action( 'admin_menu', 'nfo_sermons_settings_menu' );
+
+/**
+ * Pages whose address the sermon URLs would hide or clash with.
+ *
+ * @return string[] Messages.
+ */
+function nfo_sermons_slug_clashes() {
+	$messages = array();
+	$checks   = array( nfo_sermons_setting( 'slug_archive' ) => __( 'Sermon listing', 'nfo-sermons' ) );
+	foreach ( array( 'series', 'speaker', 'church', 'book', 'service', 'topic' ) as $t ) {
+		$checks[ nfo_sermons_setting( 'slug_' . $t ) ] ??= ucfirst( $t );
+	}
+	foreach ( $checks as $path => $label ) {
+		$page = get_page_by_path( $path );
+		if ( $page && 'trash' !== $page->post_status ) {
+			$messages[] = sprintf(
+				/* translators: 1: setting label, 2: URL path, 3: page title */
+				__( '%1$s uses /%2$s/, and so does the page "%3$s". Visitors will see the sermons, not the page.', 'nfo-sermons' ),
+				$label,
+				$path,
+				get_the_title( $page )
+			);
+		}
+	}
+	return $messages;
+}
+
+function nfo_sermons_settings_page() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	wp_enqueue_media();
+	$name = NFO_SERMONS_OPTION;
+	?>
+	<div class="wrap">
+		<h1><?php esc_html_e( 'Sermon settings', 'nfo-sermons' ); ?></h1>
+		<?php settings_errors( NFO_SERMONS_OPTION ); ?>
+		<?php foreach ( nfo_sermons_slug_clashes() as $message ) : ?>
+			<div class="notice notice-warning"><p><?php echo esc_html( $message ); ?></p></div>
+		<?php endforeach; ?>
+		<form method="post" action="options.php">
+			<?php settings_fields( 'nfo_sermons' ); ?>
+			<?php foreach ( nfo_sermons_setting_fields() as $section ) : ?>
+				<h2 class="title"><?php echo esc_html( $section['title'] ); ?></h2>
+				<?php if ( ! empty( $section['intro'] ) ) : ?>
+					<p><?php echo esc_html( $section['intro'] ); ?></p>
+				<?php endif; ?>
+				<table class="form-table" role="presentation">
+					<?php
+					foreach ( $section['fields'] as $key => $def ) :
+						$type  = $def[0];
+						$value = (string) nfo_sermons_setting( $key );
+						$id    = 'nfo-' . $key;
+						$field = sprintf( '%s[%s]', $name, $key );
+						?>
+						<tr>
+							<th scope="row"><label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $def[1] ); ?></label></th>
+							<td>
+								<?php if ( 'path' === $type || 'slug' === $type ) : ?>
+									<code><?php echo esc_html( trailingslashit( home_url() ) ); ?></code><input type="text" class="regular-text code" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $field ); ?>" value="<?php echo esc_attr( $value ); ?>">
+								<?php elseif ( 'bool' === $type ) : ?>
+									<input type="hidden" name="<?php echo esc_attr( $field ); ?>" value="0">
+									<input type="checkbox" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $field ); ?>" value="1" <?php checked( $value, '1' ); ?>>
+								<?php elseif ( 'order' === $type ) : ?>
+									<select id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $field ); ?>">
+										<?php foreach ( $def[3] as $opt => $label ) : ?>
+											<option value="<?php echo esc_attr( $opt ); ?>" <?php selected( $value, $opt ); ?>><?php echo esc_html( $label ); ?></option>
+										<?php endforeach; ?>
+									</select>
+								<?php elseif ( 'int' === $type ) : ?>
+									<input type="number" min="0" max="20" class="small-text" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $field ); ?>" value="<?php echo esc_attr( $value ); ?>">
+								<?php elseif ( 'textarea' === $type ) : ?>
+									<textarea class="large-text" rows="4" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $field ); ?>"><?php echo esc_textarea( $value ); ?></textarea>
+								<?php elseif ( 'image' === $type ) : ?>
+									<div class="nfo-image-field">
+										<input type="hidden" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $field ); ?>" value="<?php echo esc_attr( $value ); ?>">
+										<div class="nfo-image-preview"><?php echo $value ? wp_get_attachment_image( (int) $value, 'medium' ) : ''; ?></div>
+										<button type="button" class="button nfo-image-choose"><?php esc_html_e( 'Choose image', 'nfo-sermons' ); ?></button>
+										<button type="button" class="button-link nfo-image-remove"><?php esc_html_e( 'Remove', 'nfo-sermons' ); ?></button>
+									</div>
+								<?php else : ?>
+									<input type="text" class="regular-text" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $field ); ?>" value="<?php echo esc_attr( $value ); ?>">
+								<?php endif; ?>
+								<?php if ( ! empty( $def[2] ) ) : ?>
+									<p class="description"><?php echo esc_html( $def[2] ); ?></p>
+								<?php endif; ?>
+							</td>
+						</tr>
+					<?php endforeach; ?>
+				</table>
+			<?php endforeach; ?>
+			<?php submit_button(); ?>
+		</form>
+	</div>
+	<script>
+	jQuery( function ( $ ) {
+		$( '.nfo-image-field' ).each( function () {
+			var box = $( this ), input = box.find( 'input' ), preview = box.find( '.nfo-image-preview' ), frame;
+			box.on( 'click', '.nfo-image-choose', function () {
+				frame = frame || wp.media( { library: { type: 'image' }, multiple: false } );
+				frame.off( 'select' ).on( 'select', function () {
+					var img = frame.state().get( 'selection' ).first().toJSON();
+					input.val( img.id );
+					preview.html( $( '<img>' ).attr( 'src', ( img.sizes && img.sizes.medium ? img.sizes.medium : img ).url ).css( 'max-width', '300px' ) );
+				} );
+				frame.open();
+			} );
+			box.on( 'click', '.nfo-image-remove', function () {
+				input.val( '' );
+				preview.empty();
+			} );
+		} );
+	} );
+	</script>
+	<?php
+}
+
+/**
+ * The label to show for download slot $i on a sermon: its own label, or
+ * the site default for that slot.
+ */
+function nfo_sermons_download_label( $post_id, $i ) {
+	$label = get_post_meta( $post_id, "nfo_sermon_download_{$i}_label", true );
+	return '' !== $label ? $label : (string) nfo_sermons_setting( "download_{$i}_label" );
+}

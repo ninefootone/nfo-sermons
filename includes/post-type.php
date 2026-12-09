@@ -2,8 +2,7 @@
 /**
  * The nfo_sermon post type.
  *
- * Slugs are fixed defaults for now; the settings page (step 4) will make
- * the archive and single slugs configurable.
+ * The listing (archive) and single slugs come from Sermons → Settings.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -44,9 +43,9 @@ function nfo_sermons_register_post_type() {
 			// 'custom-fields' is needed for the registered meta to appear in
 			// the REST API; its meta box is removed below.
 			'supports'     => array( 'title', 'thumbnail', 'excerpt', 'custom-fields' ),
-			'has_archive'  => 'sermons',
+			'has_archive'  => nfo_sermons_setting( 'slug_archive' ),
 			'rewrite'      => array(
-				'slug'       => 'sermons',
+				'slug'       => nfo_sermons_setting( 'slug_single' ),
 				'with_front' => false,
 			),
 		)
