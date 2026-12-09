@@ -112,9 +112,14 @@ function nfo_sermons_sync_post_date( WP_Post $post, $ymd, $time ) {
 		$data['post_status'] = strtotime( $data['post_date_gmt'] . ' UTC' ) > time() ? 'future' : 'publish';
 	}
 
+	// Don't run this handler again for our own update; put it back only if
+	// it was attached (the importer detaches it while it works).
+	$attached = has_action( 'save_post', 'nfo_sermons_save_post' );
 	remove_action( 'save_post', 'nfo_sermons_save_post', 20 );
 	wp_update_post( wp_slash( $data ) );
-	add_action( 'save_post', 'nfo_sermons_save_post', 20, 2 );
+	if ( false !== $attached ) {
+		add_action( 'save_post', 'nfo_sermons_save_post', 20, 2 );
+	}
 }
 
 /**

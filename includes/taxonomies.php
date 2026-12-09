@@ -65,6 +65,9 @@ function nfo_sermons_register_taxonomies() {
 				'public'            => true,
 				'hierarchical'      => true,
 				'show_in_rest'      => true,
+				// Keep the order terms were given in (first speaker = primary).
+				'sort'              => 'nfo_speaker' === $key,
+				'args'              => 'nfo_speaker' === $key ? array( 'orderby' => 'term_order' ) : array(),
 				'show_ui'           => $show_ui,
 				'show_admin_column' => $show_ui,
 				'rewrite'           => array(
@@ -92,3 +95,14 @@ function nfo_sermons_hide_term_parent() {
 }
 add_action( 'admin_head-edit-tags.php', 'nfo_sermons_hide_term_parent' );
 add_action( 'admin_head-term.php', 'nfo_sermons_hide_term_parent' );
+
+/**
+ * Same-name series are allowed (one "Advent" per church). WordPress refuses
+ * a second term with the same name and parent in a hierarchical taxonomy;
+ * this lifts that for series only. Slugs still have to be unique, so the
+ * importer and church rules give them "name-churchslug" slugs.
+ */
+function nfo_sermons_allow_duplicate_series( $duplicate_term, $term, $taxonomy ) {
+	return 'series' === $taxonomy ? null : $duplicate_term;
+}
+add_filter( 'wp_insert_term_duplicate_term_check', 'nfo_sermons_allow_duplicate_series', 10, 3 );
