@@ -174,20 +174,31 @@ function nfo_sermons_register_settings() {
 add_action( 'admin_init', 'nfo_sermons_register_settings' );
 
 /**
- * New slugs need new rewrite rules. Deleting the stored rules makes
- * WordPress rebuild them on the next request, after the post type has been
- * registered with the new slugs.
+ * New slugs need new rewrite rules. They can't be rebuilt in the request
+ * that saves the settings: the post type was registered with the old slugs
+ * at the start of it, and deleting the stored rules isn't enough because
+ * other plugins (Yoast, Elementor) rebuild them later in the same request,
+ * with the old slugs. So set a flag and flush on the next request, after
+ * everything has registered with the new slugs.
  */
 function nfo_sermons_settings_saved( $old, $new ) {
-	foreach ( $new as $key => $value ) {
+	foreach ( (array) $new as $key => $value ) {
 		if ( ( 0 === strpos( $key, 'slug_' ) || in_array( $key, array( 'multi_church', 'service_enabled' ), true ) ) && ( $old[ $key ] ?? null ) !== $value ) {
-			delete_option( 'rewrite_rules' );
+			update_option( 'nfo_sermons_flush_rewrites', '1', true );
 			return;
 		}
 	}
 }
 add_action( 'update_option_' . NFO_SERMONS_OPTION, 'nfo_sermons_settings_saved', 10, 2 );
-add_action( 'add_option_' . NFO_SERMONS_OPTION, static fn() => delete_option( 'rewrite_rules' ) );
+add_action( 'add_option_' . NFO_SERMONS_OPTION, static fn() => update_option( 'nfo_sermons_flush_rewrites', '1', true ) );
+
+function nfo_sermons_maybe_flush_rewrites() {
+	if ( get_option( 'nfo_sermons_flush_rewrites' ) ) {
+		delete_option( 'nfo_sermons_flush_rewrites' );
+		flush_rewrite_rules( false );
+	}
+}
+add_action( 'init', 'nfo_sermons_maybe_flush_rewrites', 999 );
 
 function nfo_sermons_settings_menu() {
 	add_submenu_page(
