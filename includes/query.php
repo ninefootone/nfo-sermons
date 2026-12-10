@@ -65,7 +65,9 @@ function nfo_sermons_pre_get_posts( WP_Query $query ) {
 
 	$is_listing = $query->is_main_query() && ( $query->is_post_type_archive( NFO_SERMON_POST_TYPE ) || $query->is_tax() );
 
-	if ( nfo_sermons_query_series( $query ) ) {
+	if ( $query->get( 'nfo_newest_first' ) ) {
+		$day_order = 'DESC'; // "Latest sermon" queries, even inside a series.
+	} elseif ( nfo_sermons_query_series( $query ) ) {
 		$day_order = nfo_sermons_setting( 'series_order' );
 	} elseif ( $is_listing ) {
 		$day_order = 'DESC';

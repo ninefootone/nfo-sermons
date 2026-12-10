@@ -1,0 +1,69 @@
+<?php
+/**
+ * URL tag: audio, download and video links, and links to a sermon's
+ * series/speaker/church pages. Returns URLs, never attachment IDs.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+use Elementor\Controls_Manager;
+use Elementor\Core\DynamicTags\Data_Tag;
+use Elementor\Modules\DynamicTags\Module;
+
+class NFO_Sermons_Tag_Sermon_Link extends Data_Tag {
+
+	public function get_name() {
+		return 'nfo-sermon-link';
+	}
+
+	public function get_title() {
+		return __( 'Sermon link', 'nfo-sermons' );
+	}
+
+	public function get_group() {
+		return 'nfo-sermons';
+	}
+
+	public function get_categories() {
+		return array( Module::URL_CATEGORY );
+	}
+
+	protected function register_controls() {
+		$options = nfo_sermons_el_slot_options();
+		$options['video'] = __( 'Video', 'nfo-sermons' );
+		foreach ( nfo_sermons_el_taxonomy_options() as $tax => $label ) {
+			/* translators: %s: taxonomy name, e.g. Series */
+			$options[ "term_$tax" ] = sprintf( __( '%s page (first)', 'nfo-sermons' ), $label );
+		}
+
+		$this->add_control(
+			'source',
+			array(
+				'label'   => __( 'Link to', 'nfo-sermons' ),
+				'type'    => Controls_Manager::SELECT,
+				'options' => $options,
+				'default' => 'audio',
+			)
+		);
+	}
+
+	public function get_value( array $options = array() ) {
+		$post_id = get_the_ID();
+		if ( ! $post_id ) {
+			return '';
+		}
+		$source = (string) $this->get_settings( 'source' );
+
+		if ( 'video' === $source ) {
+			return esc_url( get_post_meta( $post_id, 'nfo_sermon_videourl', true ) );
+		}
+		if ( 0 === strpos( $source, 'term_' ) ) {
+			$terms = nfo_sermons_el_terms( $post_id, substr( $source, 5 ) );
+			$url   = $terms ? get_term_link( $terms[0] ) : '';
+			return is_wp_error( $url ) ? '' : esc_url( $url );
+		}
+
+		$keys = nfo_sermons_el_slot_keys( $source );
+		return $keys[0] ? esc_url( nfo_sermons_el_file_url( $post_id, $keys[0], $keys[1] ) ) : '';
+	}
+}

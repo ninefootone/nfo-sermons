@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       NFO Sermons
  * Description:       Sermons, series, speakers and churches. Works without ACF or Elementor.
- * Version:           0.6.0
+ * Version:           0.7.0
  * Requires at least: 6.4
  * Requires PHP:      8.0
  * Author:            Ninefootone
@@ -11,7 +11,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'NFO_SERMONS_VERSION', '0.6.0' );
+define( 'NFO_SERMONS_VERSION', '0.7.0' );
 define( 'NFO_SERMONS_FILE', __FILE__ );
 define( 'NFO_SERMONS_DIR', plugin_dir_path( __FILE__ ) );
 
@@ -24,6 +24,16 @@ require_once NFO_SERMONS_DIR . 'includes/meta.php';
 require_once NFO_SERMONS_DIR . 'includes/save.php';
 require_once NFO_SERMONS_DIR . 'includes/query.php';
 require_once NFO_SERMONS_DIR . 'acf/field-groups.php';
+
+/**
+ * Elementor Pro extras (query IDs, dynamic tags). Only with Elementor Pro.
+ */
+function nfo_sermons_load_integrations() {
+	if ( defined( 'ELEMENTOR_PRO_VERSION' ) ) {
+		require_once NFO_SERMONS_DIR . 'integrations/elementor/elementor.php';
+	}
+}
+add_action( 'plugins_loaded', 'nfo_sermons_load_integrations', 20 );
 
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	require_once NFO_SERMONS_DIR . 'cli/import.php';

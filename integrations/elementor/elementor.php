@@ -1,0 +1,123 @@
+<?php
+/**
+ * Elementor Pro integration. Loaded only when Elementor Pro is active
+ * (see nfo-sermons.php). Nothing in the core depends on this folder.
+ *
+ * - Query IDs for Loop Grid / Posts widgets: nfo_featured, nfo_main.
+ * - A "Sermons" dynamic tag group whose tags return plain, display-ready
+ *   strings (dates as words, URLs not IDs, "&" not "&amp;").
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/* ------------------------------------------------------------------------
+ * Query IDs
+ * --------------------------------------------------------------------- */
+
+/**
+ * On a church/speaker/series/etc. archive, a tax_query clause for that
+ * term, so featured/main queries stay inside it and one template works on
+ * every archive. Null elsewhere.
+ */
+function nfo_sermons_elementor_archive_clause() {
+	$term = get_queried_object();
+	if ( $term instanceof WP_Term && array_key_exists( $term->taxonomy, nfo_sermons_taxonomy_definitions() ) ) {
+		return array( 'taxonomy' => $term->taxonomy, 'terms' => (int) $term->term_id, 'include_children' => false );
+	}
+	return null;
+}
+
+function nfo_sermons_elementor_scope_to_archive( WP_Query $query ) {
+	$clause = nfo_sermons_elementor_archive_clause();
+	if ( $clause ) {
+		$tax_query   = (array) $query->get( 'tax_query' );
+		$tax_query[] = $clause;
+		$query->set( 'tax_query', $tax_query );
+	}
+}
+
+/**
+ * IDs of the featured (latest) sermons in the current context.
+ */
+function nfo_sermons_featured_ids() {
+	static $ids = null;
+	if ( null !== $ids ) {
+		return $ids;
+	}
+	$count = (int) nfo_sermons_setting( 'featured_count' );
+	if ( $count < 1 ) {
+		return $ids = array();
+	}
+	$args   = array(
+		'post_type'      => NFO_SERMON_POST_TYPE,
+		'post_status'    => 'publish',
+		'posts_per_page' => $count,
+		'orderby'        => 'date',
+		'order'          => 'DESC',
+		'nfo_newest_first' => true,
+		'fields'         => 'ids',
+		'no_found_rows'  => true,
+	);
+	$clause = nfo_sermons_elementor_archive_clause();
+	if ( $clause ) {
+		$args['tax_query'] = array( $clause );
+	}
+	return $ids = ( new WP_Query( $args ) )->posts;
+}
+
+/**
+ * nfo_featured: the latest N sermons (N = Settings → Featured sermons).
+ */
+add_action(
+	'elementor/query/nfo_featured',
+	static function ( WP_Query $query ) {
+		$query->set( 'post_type', NFO_SERMON_POST_TYPE );
+		$query->set( 'posts_per_page', max( 1, (int) nfo_sermons_setting( 'featured_count' ) ) );
+		$query->set( 'orderby', 'date' );
+		$query->set( 'order', 'DESC' );
+		$query->set( 'nfo_newest_first', true );
+		$query->set( 'paged', 1 );
+		$query->set( 'offset', 0 );
+		nfo_sermons_elementor_scope_to_archive( $query );
+	}
+);
+
+/**
+ * nfo_main: every other sermon. The featured ones are left out on every
+ * page, not just page 1: leaving them out only on page 1 would make page 2
+ * repeat the last N sermons of page 1.
+ */
+add_action(
+	'elementor/query/nfo_main',
+	static function ( WP_Query $query ) {
+		$query->set( 'post_type', NFO_SERMON_POST_TYPE );
+		nfo_sermons_elementor_scope_to_archive( $query );
+		$exclude = nfo_sermons_featured_ids();
+		if ( $exclude ) {
+			$query->set( 'post__not_in', array_merge( (array) $query->get( 'post__not_in' ), $exclude ) );
+		}
+	}
+);
+
+/* ------------------------------------------------------------------------
+ * Dynamic tags
+ * --------------------------------------------------------------------- */
+
+add_action(
+	'elementor/dynamic_tags/register',
+	static function ( $manager ) {
+		require_once __DIR__ . '/tags/helpers.php';
+		require_once __DIR__ . '/tags/class-sermon-field.php';
+		require_once __DIR__ . '/tags/class-sermon-terms.php';
+		require_once __DIR__ . '/tags/class-sermon-link.php';
+		require_once __DIR__ . '/tags/class-sermon-image.php';
+		require_once __DIR__ . '/tags/class-term-field.php';
+
+		$manager->register_group( 'nfo-sermons', array( 'title' => __( 'Sermons', 'nfo-sermons' ) ) );
+		$manager->register( new NFO_Sermons_Tag_Sermon_Field() );
+		$manager->register( new NFO_Sermons_Tag_Sermon_Terms() );
+		$manager->register( new NFO_Sermons_Tag_Sermon_Link() );
+		$manager->register( new NFO_Sermons_Tag_Sermon_Image() );
+		$manager->register( new NFO_Sermons_Tag_Term_Field() );
+	}
+);
