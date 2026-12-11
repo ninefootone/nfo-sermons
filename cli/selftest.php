@@ -1,0 +1,129 @@
+<?php
+/**
+ * WP-CLI: wp nfo-sermons selftest
+ *
+ * Loads the plugin's admin and front-end pages on this site, as a logged-in
+ * administrator, and reports any that fail or show WordPress's "critical
+ * error" page. Run it on the dev site after uploading a new build, before
+ * clicking around. Changes nothing.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) {
+	return;
+}
+
+class NFO_Sermons_Selftest_Command {
+
+	/**
+	 * Load every plugin screen and report failures.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--user=<id>]
+	 * : Administrator to load admin pages as. Default: the first administrator.
+	 *
+	 * @when after_wp_load
+	 */
+	public function __invoke( $args, $assoc ) {
+		$user_id = (int) ( $assoc['user'] ?? 0 );
+		if ( ! $user_id ) {
+			$admins  = get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) );
+			$user_id = $admins ? (int) $admins[0] : 0;
+		}
+		if ( ! $user_id || ! user_can( $user_id, 'manage_options' ) ) {
+			WP_CLI::error( 'No administrator found. Pass --user=<id>.' );
+		}
+
+		$sermon = get_posts( array( 'post_type' => NFO_SERMON_POST_TYPE, 'post_status' => 'publish', 'posts_per_page' => 1, 'fields' => 'ids' ) );
+		$sermon = $sermon ? (int) $sermon[0] : 0;
+
+		$admin = array(
+			'Sermon list'      => admin_url( 'edit.php?post_type=' . NFO_SERMON_POST_TYPE ),
+			'New sermon'       => admin_url( 'post-new.php?post_type=' . NFO_SERMON_POST_TYPE ),
+			'Sermon settings'  => admin_url( 'edit.php?post_type=' . NFO_SERMON_POST_TYPE . '&page=nfo-sermons-settings' ),
+		);
+		if ( $sermon ) {
+			$admin['Edit sermon'] = admin_url( 'post.php?post=' . $sermon . '&action=edit' );
+		}
+
+		$front = array( 'Sermon listing' => get_post_type_archive_link( NFO_SERMON_POST_TYPE ) );
+		if ( $front['Sermon listing'] ) {
+			$front['Listing page 2'] = trailingslashit( $front['Sermon listing'] ) . 'page/2/';
+		}
+		if ( $sermon ) {
+			$front['Single sermon'] = get_permalink( $sermon );
+		}
+
+		foreach ( nfo_sermons_taxonomy_definitions() as $taxonomy => $def ) {
+			$terms = get_terms( array( 'taxonomy' => $taxonomy, 'number' => 1, 'hide_empty' => true ) );
+			if ( $terms && ! is_wp_error( $terms ) ) {
+				$admin[ $def[2] . ' list' ] = admin_url( 'edit-tags.php?taxonomy=' . $taxonomy . '&post_type=' . NFO_SERMON_POST_TYPE );
+				$admin[ $def[1] . ' edit' ]  = admin_url( 'term.php?taxonomy=' . $taxonomy . '&tag_ID=' . $terms[0]->term_id . '&post_type=' . NFO_SERMON_POST_TYPE );
+				$front[ $def[1] . ' page' ]  = get_term_link( $terms[0] );
+			}
+		}
+
+		// Log in as the administrator for the admin requests.
+		$expires = time() + 600;
+		$cookies = array(
+			new WP_Http_Cookie( array( 'name' => SECURE_AUTH_COOKIE, 'value' => wp_generate_auth_cookie( $user_id, $expires, 'secure_auth' ) ) ),
+			new WP_Http_Cookie( array( 'name' => AUTH_COOKIE, 'value' => wp_generate_auth_cookie( $user_id, $expires, 'auth' ) ) ),
+			new WP_Http_Cookie( array( 'name' => LOGGED_IN_COOKIE, 'value' => wp_generate_auth_cookie( $user_id, $expires, 'logged_in' ) ) ),
+		);
+
+		$failed = 0;
+		$rows   = array();
+		foreach ( array( 'admin' => $admin, 'front' => $front ) as $kind => $urls ) {
+			foreach ( $urls as $label => $url ) {
+				if ( ! $url || is_wp_error( $url ) ) {
+					continue;
+				}
+				$problem = $this->check( add_query_arg( 'nfo_selftest', time(), $url ), 'admin' === $kind ? $cookies : array() );
+				$failed += $problem ? 1 : 0;
+				$rows[]  = array( 'page' => $label, 'result' => $problem ? 'FAIL: ' . $problem : 'ok', 'url' => $url );
+			}
+		}
+
+		WP_CLI\Utils\format_items( 'table', $rows, array( 'page', 'result', 'url' ) );
+
+		if ( $failed ) {
+			WP_CLI::error( "$failed page(s) failed. Check wp-content/debug.log or the site admin email for the error." );
+		}
+		WP_CLI::success( count( $rows ) . ' pages loaded without errors.' );
+	}
+
+	/**
+	 * @return string Empty if the page is fine, else what's wrong.
+	 */
+	private function check( $url, array $cookies ) {
+		$response = wp_remote_get(
+			$url,
+			array(
+				'cookies'     => $cookies,
+				'timeout'     => 60,
+				'redirection' => 3,
+				'sslverify'   => false, // Loopback to ourselves; some dev certificates don't verify locally.
+			)
+		);
+		if ( is_wp_error( $response ) ) {
+			return 'request failed: ' . $response->get_error_message();
+		}
+		$code = (int) wp_remote_retrieve_response_code( $response );
+		$body = (string) wp_remote_retrieve_body( $response );
+
+		if ( false !== stripos( $body, 'critical error on this website' ) || preg_match( '/(Fatal error|Parse error)<\/b>:/i', $body ) ) {
+			return 'critical error';
+		}
+		if ( $code >= 400 ) {
+			return "HTTP $code";
+		}
+		if ( $cookies && false !== stripos( $body, 'id="loginform"' ) ) {
+			return 'redirected to login (admin check not run)';
+		}
+		return '';
+	}
+}
+
+WP_CLI::add_command( 'nfo-sermons selftest', 'NFO_Sermons_Selftest_Command' );
