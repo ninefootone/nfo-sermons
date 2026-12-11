@@ -37,5 +37,8 @@
    layout only). The whole side column sticks, so anything else in it moves
    with it. */
 @media ( min-width: 851px ) {
-	#post-body.columns-2 #postbox-container-1 { position: sticky; top: 46px; }
+	/* The columns are floats, so #post-body has no height of its own and
+	   sticky had nowhere to move; flow-root makes it wrap the columns. */
+	#poststuff #post-body.columns-2 { display: flow-root; }
+	#poststuff #post-body.columns-2 #postbox-container-1 { position: sticky; top: 46px; }
 }
