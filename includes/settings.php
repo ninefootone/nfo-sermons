@@ -20,6 +20,7 @@ function nfo_sermons_setting_defaults() {
 		'slug_book'          => 'book',
 		'slug_service'       => 'service',
 		'slug_topic'         => 'topic',
+		'slug_church_address' => '',     // e.g. %church%/resources/talks; '' = use the Church base.
 		// Features.
 		'multi_church'       => '1',
 		'service_enabled'    => '1',
@@ -68,6 +69,7 @@ function nfo_sermons_setting_fields() {
 				'slug_book'    => array( 'path', __( 'Bible book', 'nfo-sermons' ), __( 'e.g. book, or nested under the listing: talks/book', 'nfo-sermons' ) ),
 				'slug_service' => array( 'path', __( 'Service', 'nfo-sermons' ), __( 'e.g. service, or nested under the listing: talks/service', 'nfo-sermons' ) ),
 				'slug_topic'   => array( 'path', __( 'Topic', 'nfo-sermons' ), __( 'e.g. topic, or nested under the listing: talks/topic', 'nfo-sermons' ) ),
+				'slug_church_address' => array( 'pattern', __( 'Church sermon page (optional)', 'nfo-sermons' ), __( 'For multi-church sites that want each church\'s sermons under its own section, e.g. %church%/resources/talks gives /arborfield/resources/talks/. %church% is the church\'s slug, which must match its page slug. Leave blank to use the Church address above.', 'nfo-sermons' ) ),
 			),
 		),
 		'features'  => array(
@@ -120,6 +122,23 @@ function nfo_sermons_sanitize_settings( $input ) {
 				case 'path':
 					$parts = array_filter( array_map( 'sanitize_title', explode( '/', (string) $value ) ) );
 					$value = $parts ? implode( '/', $parts ) : $defaults[ $key ];
+					break;
+				case 'pattern':
+					$value = trim( (string) $value, " /\t" );
+					if ( '' !== $value ) {
+						$parts = array();
+						foreach ( explode( '/', $value ) as $part ) {
+							$part = '%church%' === $part ? $part : sanitize_title( $part );
+							if ( '' !== $part ) {
+								$parts[] = $part;
+							}
+						}
+						$value = implode( '/', $parts );
+						if ( 1 !== substr_count( $value, '%church%' ) ) {
+							add_settings_error( NFO_SERMONS_OPTION, $key, __( 'The church sermon page needs %church% in it exactly once; it has been cleared.', 'nfo-sermons' ) );
+							$value = '';
+						}
+					}
 					break;
 				case 'slug':
 					$value = sanitize_title( (string) $value );
@@ -223,6 +242,13 @@ function nfo_sermons_slug_clashes() {
 	foreach ( array( 'series', 'speaker', 'church', 'book', 'service', 'topic' ) as $t ) {
 		$checks[ nfo_sermons_setting( 'slug_' . $t ) ] ??= ucfirst( $t );
 	}
+	$pattern = (string) nfo_sermons_setting( 'slug_church_address' );
+	if ( '' !== $pattern && taxonomy_exists( 'nfo_church' ) ) {
+		$churches = get_terms( array( 'taxonomy' => 'nfo_church', 'hide_empty' => false ) );
+		foreach ( is_wp_error( $churches ) ? array() : $churches as $church ) {
+			$checks[ str_replace( '%church%', $church->slug, $pattern ) ] ??= $church->name;
+		}
+	}
 	foreach ( $checks as $path => $label ) {
 		$page = get_page_by_path( $path );
 		if ( $page && 'trash' !== $page->post_status ) {
@@ -269,7 +295,7 @@ function nfo_sermons_settings_page() {
 						<tr>
 							<th scope="row"><label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $def[1] ); ?></label></th>
 							<td>
-								<?php if ( 'path' === $type || 'slug' === $type ) : ?>
+								<?php if ( 'path' === $type || 'slug' === $type || 'pattern' === $type ) : ?>
 									<code><?php echo esc_html( trailingslashit( home_url() ) ); ?></code><input type="text" class="regular-text code" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $field ); ?>" value="<?php echo esc_attr( $value ); ?>">
 								<?php elseif ( 'bool' === $type ) : ?>
 									<input type="hidden" name="<?php echo esc_attr( $field ); ?>" value="0">
