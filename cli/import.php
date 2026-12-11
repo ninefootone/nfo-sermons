@@ -360,55 +360,34 @@ class NFO_Sermons_Import_Command {
 
 	/**
 	 * A series is matched by name among series that belong to one of the
-	 * row's churches, or to no church (= all churches). If there is none, a
-	 * new series is created for the row's churches.
+	 * row's churches, or to all churches (see includes/series.php). If there
+	 * is none, a new series is created for the row's churches.
 	 */
 	private function series_id( $name, array $church_ids ) {
-		$church_ids = array_filter( $church_ids );
-		$candidates = get_terms( array( 'taxonomy' => 'series', 'name' => $name, 'hide_empty' => false ) );
-		$fallback   = 0;
-
-		foreach ( is_wp_error( $candidates ) ? array() : $candidates as $term ) {
-			$owners = array_map( 'intval', get_term_meta( $term->term_id, 'nfo_church_id' ) );
-			if ( ! $owners ) {
-				$fallback = $fallback ?: (int) $term->term_id; // An "all churches" series.
-				continue;
-			}
-			if ( ! $church_ids || array_intersect( $owners, $church_ids ) ) {
-				return (int) $term->term_id;
-			}
-		}
-		if ( $fallback ) {
-			return $fallback;
+		$church_ids = array_values( array_filter( $church_ids ) );
+		$found      = nfo_sermons_find_series( $name, $church_ids );
+		if ( $found ) {
+			return $found;
 		}
 
-		// New series, slug "name-churchslug" so same-name series per church can coexist.
-		$slug = sanitize_title( $name );
-		if ( $church_ids ) {
-			$church = get_term( reset( $church_ids ), 'nfo_church' );
-			if ( $church && ! is_wp_error( $church ) ) {
-				$slug .= '-' . $church->slug;
-			}
-		}
-
-		$labels = array();
-		foreach ( $church_ids as $cid ) {
-			$c = get_term( $cid, 'nfo_church' );
-			if ( $c && ! is_wp_error( $c ) ) {
-				$labels[] = $c->name;
-			}
-		}
-		$label = $labels ? "$name — " . implode( ' + ', $labels ) : $name;
-
-		$term_id = $this->term_id( 'series', $name, array( 'slug' => $slug ), $label );
-		if ( $term_id && ! $this->dry_run ) {
-			$existing = array_map( 'intval', get_term_meta( $term_id, 'nfo_church_id' ) );
+		if ( $this->dry_run ) {
+			$labels = array();
 			foreach ( $church_ids as $cid ) {
-				if ( ! in_array( (int) $cid, $existing, true ) ) {
-					add_term_meta( $term_id, 'nfo_church_id', (string) $cid );
+				$c = get_term( $cid, 'nfo_church' );
+				if ( $c && ! is_wp_error( $c ) ) {
+					$labels[] = $c->name;
 				}
 			}
+			$this->would_create['series'][ $labels ? "$name — " . implode( ' + ', $labels ) : $name ] = true;
+			return 0;
 		}
+
+		$term_id = nfo_sermons_get_or_create_series( $name, $church_ids );
+		if ( is_wp_error( $term_id ) ) {
+			$this->warnings[] = "Couldn't create series \"$name\": " . $term_id->get_error_message();
+			return 0;
+		}
+		update_term_meta( $term_id, self::TERM_META, '1' );
 		return $term_id;
 	}
 

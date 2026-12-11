@@ -1,0 +1,10 @@
+.nfo-chips-list { margin: 0 0 8px; }
+.nfo-chip { display: flex; align-items: center; gap: 4px; margin: 0 0 4px; padding: 3px 6px; background: #f0f0f1; border-radius: 3px; }
+.nfo-chip-name { flex: 1; }
+.nfo-chip button { border: 0; background: none; cursor: pointer; padding: 0 4px; font-size: 14px; line-height: 1; color: #50575e; }
+.nfo-chip button:hover { color: #d63638; }
+.nfo-chip:first-child .nfo-chip-up { visibility: hidden; }
+.nfo-checklist { max-height: 220px; overflow-y: auto; margin: 0; padding: 4px 0; }
+.nfo-checklist li { margin: 0 0 4px; }
+.nfo-checklist li[hidden] { display: none; }
+.nfo-series-hint { margin-top: 0; }
