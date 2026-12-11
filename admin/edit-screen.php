@@ -104,6 +104,31 @@ function nfo_sermons_media_input( $name, $id, $kind = '', $empty = '' ) {
 }
 
 /**
+ * A file button, with "Use a URL instead" for the rare file that lives
+ * elsewhere. The URL box only shows when ticked, or when a URL is saved and
+ * no file is; once a file is chosen the tick box goes away.
+ */
+function nfo_sermons_file_or_url( $post, $id_key, $url_key, $kind ) {
+	$id      = (int) get_post_meta( $post->ID, $id_key, true );
+	$url     = (string) get_post_meta( $post->ID, $url_key, true );
+	$use_url = ! $id && '' !== $url;
+	?>
+	<div class="nfo-file-or-url">
+		<div class="nfo-fou-file" <?php echo $use_url ? 'hidden' : ''; ?>>
+			<?php nfo_sermons_media_input( nfo_sermons_field_name( $id_key ), $id, $kind ); ?>
+		</div>
+		<div class="nfo-fou-url" <?php echo $use_url ? '' : 'hidden'; ?>>
+			<?php nfo_sermons_text_input( $post, $url_key, 'url', array( 'placeholder' => 'https://', 'aria-label' => __( 'URL', 'nfo-sermons' ) ) ); ?>
+		</div>
+		<label class="nfo-fou-toggle" <?php echo $id ? 'hidden' : ''; ?>>
+			<input type="checkbox" class="nfo-fou-check" <?php checked( $use_url ); ?>>
+			<?php esc_html_e( 'Use a URL instead', 'nfo-sermons' ); ?>
+		</label>
+	</div>
+	<?php
+}
+
+/**
  * Has a slot (audio 2-4, download 1-4) got anything in it?
  */
 function nfo_sermons_slot_filled( $post, $prefix ) {
@@ -119,23 +144,13 @@ function nfo_sermons_slot_filled( $post, $prefix ) {
  * Label, file and URL for one extra audio or download slot.
  */
 function nfo_sermons_slot( $post, $prefix, $kind, $label_placeholder, $shown ) {
-	$id = (int) get_post_meta( $post->ID, "{$prefix}_id", true );
 	?>
 	<div class="nfo-slot" <?php echo $shown ? '' : 'hidden'; ?>>
 		<p>
 			<label for="<?php echo esc_attr( nfo_sermons_field_id( "{$prefix}_label" ) ); ?>"><?php esc_html_e( 'Label', 'nfo-sermons' ); ?></label>
 			<?php nfo_sermons_text_input( $post, "{$prefix}_label", 'text', $label_placeholder ? array( 'placeholder' => $label_placeholder ) : array() ); ?>
 		</p>
-		<div class="nfo-pair">
-			<div>
-				<span class="nfo-sub-label"><?php esc_html_e( 'File', 'nfo-sermons' ); ?></span>
-				<?php nfo_sermons_media_input( nfo_sermons_field_name( "{$prefix}_id" ), $id, $kind ); ?>
-			</div>
-			<p>
-				<label for="<?php echo esc_attr( nfo_sermons_field_id( "{$prefix}_url" ) ); ?>"><?php esc_html_e( 'Or a URL', 'nfo-sermons' ); ?></label>
-				<?php nfo_sermons_text_input( $post, "{$prefix}_url", 'url', array( 'placeholder' => 'https://' ) ); ?>
-			</p>
-		</div>
+		<?php nfo_sermons_file_or_url( $post, "{$prefix}_id", "{$prefix}_url", $kind ); ?>
 	</div>
 	<?php
 }
@@ -233,11 +248,10 @@ function nfo_sermons_edit_form( $post ) {
 	nfo_sermons_form_row(
 		__( 'Audio', 'nfo-sermons' ),
 		static function () use ( $post ) {
-			nfo_sermons_media_input( nfo_sermons_field_name( 'nfo_sermon_audio_id' ), (int) get_post_meta( $post->ID, 'nfo_sermon_audio_id', true ), 'audio' );
 			if ( '1' === nfo_sermons_setting( 'show_audio_url' ) ) {
-				echo '<p><label for="' . esc_attr( nfo_sermons_field_id( 'nfo_sermon_audiourl' ) ) . '">' . esc_html__( 'Or a URL', 'nfo-sermons' ) . '</label>';
-				nfo_sermons_text_input( $post, 'nfo_sermon_audiourl', 'url', array( 'placeholder' => 'https://' ) );
-				echo '</p>';
+				nfo_sermons_file_or_url( $post, 'nfo_sermon_audio_id', 'nfo_sermon_audiourl', 'audio' );
+			} else {
+				nfo_sermons_media_input( nfo_sermons_field_name( 'nfo_sermon_audio_id' ), (int) get_post_meta( $post->ID, 'nfo_sermon_audio_id', true ), 'audio' );
 			}
 			nfo_sermons_slots(
 				$post,

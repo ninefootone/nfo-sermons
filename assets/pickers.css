@@ -31,6 +31,9 @@
 .nfo-slots { margin-top: 12px; }
 .nfo-slot { margin: 0 0 10px; padding: 10px 12px; border: 1px solid #dcdcde; background: #f6f7f7; }
 .nfo-slot[hidden], .nfo-slot-add[hidden] { display: none; }
+.nfo-file-or-url [hidden] { display: none; }
+.nfo-fou-toggle { display: inline-block; margin-top: 8px; color: #50575e; }
+.nfo-fou-url { max-width: 480px; }
 .nfo-slot > p:first-child { margin-top: 0; }
 
 /* Keep the Publish box in view while scrolling the long form (two-column

@@ -147,6 +147,7 @@
 					}
 					remove.hidden = false;
 					choose.textContent = 'Replace';
+					box.dispatchEvent( new CustomEvent( 'nfo-media-change', { bubbles: true, detail: { chosen: true } } ) );
 				} );
 			}
 			frame.open();
@@ -160,6 +161,7 @@
 			}
 			remove.hidden = true;
 			choose.textContent = 'Choose file';
+			box.dispatchEvent( new CustomEvent( 'nfo-media-change', { bubbles: true, detail: { chosen: false } } ) );
 		} );
 	} );
 
@@ -181,5 +183,22 @@
 			update();
 		} );
 		update();
+	} );
+	/* File or URL: the tick box swaps between them; a chosen file hides it. */
+	document.querySelectorAll( '.nfo-file-or-url' ).forEach( function ( wrap ) {
+		var file = wrap.querySelector( '.nfo-fou-file' );
+		var url = wrap.querySelector( '.nfo-fou-url' );
+		var toggle = wrap.querySelector( '.nfo-fou-toggle' );
+		var check = wrap.querySelector( '.nfo-fou-check' );
+		check.addEventListener( 'change', function () {
+			file.hidden = check.checked;
+			url.hidden = ! check.checked;
+			if ( check.checked ) {
+				url.querySelector( 'input' ).focus();
+			}
+		} );
+		wrap.addEventListener( 'nfo-media-change', function ( e ) {
+			toggle.hidden = e.detail.chosen;
+		} );
 	} );
 } )();
