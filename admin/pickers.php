@@ -33,7 +33,7 @@ function nfo_sermons_picker_nonce() {
  * Taxonomies that use the chips picker.
  */
 function nfo_sermons_chip_taxonomies() {
-	return array_values( array_filter( array( 'nfo_speaker', 'nfo_service', 'nfo_tags' ), 'taxonomy_exists' ) );
+	return array_values( array_filter( array( 'nfo_speaker', 'nfo_service', 'nfo_tags', 'nfo_book' ), 'taxonomy_exists' ) );
 }
 
 function nfo_sermons_church_picker_enabled() {
@@ -63,8 +63,7 @@ add_action( 'add_meta_boxes_' . NFO_SERMON_POST_TYPE, 'nfo_sermons_picker_boxes'
 
 /**
  * All the pickers in one main-column box:
- *   Churches + Services | Series | Speakers + Topics
- *   Bible books (full width, in Bible order)
+ *   Churches + Services | Series + Bible books | Speakers + Topics
  */
 function nfo_sermons_terms_box( $post ) {
 	$section = static function ( $title, $callback ) {
@@ -89,6 +88,7 @@ function nfo_sermons_terms_box( $post ) {
 
 	echo '<div class="nfo-terms-col">';
 	$section( __( 'Series', 'nfo-sermons' ), static fn() => nfo_sermons_series_box( $post ) );
+	$chips( 'nfo_book' );
 	echo '</div>';
 
 	echo '<div class="nfo-terms-col">';
@@ -98,39 +98,6 @@ function nfo_sermons_terms_box( $post ) {
 
 	echo '</div>';
 
-	if ( taxonomy_exists( 'nfo_book' ) ) {
-		echo '<div class="nfo-terms-section nfo-terms-books"><h4>' . esc_html__( 'Bible books', 'nfo-sermons' ) . ' <span class="description">' . esc_html__( '(set from the passage when you save; change here if needed)', 'nfo-sermons' ) . '</span></h4>';
-		nfo_sermons_books_box( $post );
-		echo '</div>';
-	}
-}
-
-/**
- * Bible books in Bible order, in columns. Uses WordPress's own tax_input
- * field, so core saves it.
- */
-function nfo_sermons_books_box( $post ) {
-	$ticked = nfo_sermons_post_term_ids( $post->ID, 'nfo_book' );
-	$books  = get_terms(
-		array(
-			'taxonomy'   => 'nfo_book',
-			'hide_empty' => false,
-			'meta_key'   => 'nfo_book_number', // phpcs:ignore WordPress.DB.SlowDBQuery
-			'orderby'    => 'meta_value_num',
-			'order'      => 'ASC',
-		)
-	);
-	echo '<input type="hidden" name="tax_input[nfo_book][]" value="0">';
-	echo '<ul class="nfo-book-list">';
-	foreach ( is_wp_error( $books ) ? array() : $books as $book ) {
-		printf(
-			'<li><label><input type="checkbox" name="tax_input[nfo_book][]" value="%1$d" %2$s> %3$s</label></li>',
-			(int) $book->term_id,
-			checked( in_array( (int) $book->term_id, $ticked, true ), true, false ),
-			esc_html( nfo_sermons_decoded_name( $book ) )
-		);
-	}
-	echo '</ul>';
 }
 
 function nfo_sermons_post_term_ids( $post_id, $taxonomy ) {
@@ -145,7 +112,15 @@ function nfo_sermons_decoded_name( $term ) {
 function nfo_sermons_chips_box( $post, $box ) {
 	$taxonomy = $box['args']['taxonomy'];
 	$current  = get_the_terms( $post->ID, $taxonomy );
-	$all      = get_terms( array( 'taxonomy' => $taxonomy, 'hide_empty' => false, 'orderby' => 'name' ) );
+	$args     = array( 'taxonomy' => $taxonomy, 'hide_empty' => false, 'orderby' => 'name' );
+	if ( 'nfo_book' === $taxonomy ) {
+		// Bible order, for suggestions and for the chips.
+		$args    = array( 'taxonomy' => 'nfo_book', 'hide_empty' => false, 'meta_key' => 'nfo_book_number', 'orderby' => 'meta_value_num', 'order' => 'ASC' ); // phpcs:ignore WordPress.DB.SlowDBQuery
+		$order   = array_flip( nfo_sermons_books() );
+		$current = is_array( $current ) ? $current : array();
+		usort( $current, static fn( $a, $b ) => ( $order[ $a->name ] ?? 99 ) <=> ( $order[ $b->name ] ?? 99 ) );
+	}
+	$all      = get_terms( $args );
 	$list_id  = 'nfo-list-' . $taxonomy;
 
 	nfo_sermons_picker_nonce();
@@ -170,6 +145,8 @@ function nfo_sermons_chips_box( $post, $box ) {
 		</datalist>
 		<?php if ( 'nfo_speaker' === $taxonomy ) : ?>
 			<p class="description"><?php esc_html_e( 'The first speaker is the main speaker.', 'nfo-sermons' ); ?></p>
+		<?php elseif ( 'nfo_book' === $taxonomy ) : ?>
+			<p class="description"><?php esc_html_e( 'Set from the passage when you save. Abbreviations work (Rom, 1 Cor).', 'nfo-sermons' ); ?></p>
 		<?php endif; ?>
 	</div>
 	<?php
@@ -256,6 +233,16 @@ function nfo_sermons_save_pickers( $post_id, $post ) {
 		foreach ( (array) ( $input[ $taxonomy ] ?? array() ) as $name ) {
 			$name = trim( sanitize_text_field( (string) $name ) );
 			if ( '' === $name ) {
+				continue;
+			}
+			if ( 'nfo_book' === $taxonomy ) {
+				// Only the 66 books; "Rom" or "1 Cor" are understood.
+				foreach ( nfo_sermons_parse_books( $name ) as $book ) {
+					$term = get_term_by( 'slug', sanitize_title( $book ), 'nfo_book' );
+					if ( $term ) {
+						$ids[] = (int) $term->term_id;
+					}
+				}
 				continue;
 			}
 			$found = get_terms( array( 'taxonomy' => $taxonomy, 'name' => $name, 'hide_empty' => false, 'number' => 1, 'fields' => 'ids' ) );

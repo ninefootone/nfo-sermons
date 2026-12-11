@@ -14,6 +14,3 @@
 .nfo-terms-section { margin-bottom: 20px; }
 .nfo-terms-section h4 { margin: 0 0 8px; }
 .nfo-terms-section h4 .description { font-weight: normal; }
-.nfo-terms-books { border-top: 1px solid #dcdcde; padding-top: 12px; margin-bottom: 0; }
-.nfo-book-list { columns: 6 140px; column-gap: 16px; max-height: 190px; overflow-y: auto; margin: 0; }
-.nfo-book-list li { margin: 0 0 2px; break-inside: avoid; }
