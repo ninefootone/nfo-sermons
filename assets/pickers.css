@@ -32,3 +32,10 @@
 .nfo-slot { margin: 0 0 10px; padding: 10px 12px; border: 1px solid #dcdcde; background: #f6f7f7; }
 .nfo-slot[hidden], .nfo-slot-add[hidden] { display: none; }
 .nfo-slot > p:first-child { margin-top: 0; }
+
+/* Keep the Publish box in view while scrolling the long form (two-column
+   layout only). The whole side column sticks, so anything else in it moves
+   with it. */
+@media ( min-width: 851px ) {
+	#post-body.columns-2 #postbox-container-1 { position: sticky; top: 46px; }
+}
