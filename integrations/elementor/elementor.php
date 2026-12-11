@@ -38,31 +38,48 @@ function nfo_sermons_elementor_scope_to_archive( WP_Query $query ) {
 
 /**
  * IDs of the featured (latest) sermons in the current context.
+ *
+ * Careful: Elementor fires "elementor/query/{id}" from a pre_get_posts
+ * hook that stays attached while its widget query runs, so the WP_Query
+ * below would fire elementor/query/nfo_main again, which calls this
+ * function again, forever (that was the 0.7.x critical error). The
+ * lookup query is marked so our query hooks ignore it, and a guard stops
+ * any re-entry.
  */
 function nfo_sermons_featured_ids() {
-	static $ids = null;
+	static $ids     = null;
+	static $running = false;
 	if ( null !== $ids ) {
 		return $ids;
+	}
+	if ( $running ) {
+		return array();
 	}
 	$count = (int) nfo_sermons_setting( 'featured_count' );
 	if ( $count < 1 ) {
 		return $ids = array();
 	}
-	$args   = array(
-		'post_type'      => NFO_SERMON_POST_TYPE,
-		'post_status'    => 'publish',
-		'posts_per_page' => $count,
-		'orderby'        => 'date',
-		'order'          => 'DESC',
-		'nfo_newest_first' => true,
-		'fields'         => 'ids',
-		'no_found_rows'  => true,
+
+	$running = true;
+	$args    = array(
+		'post_type'           => NFO_SERMON_POST_TYPE,
+		'post_status'         => 'publish',
+		'posts_per_page'      => $count,
+		'orderby'             => 'date',
+		'order'               => 'DESC',
+		'nfo_newest_first'    => true,
+		'nfo_featured_lookup' => true,
+		'fields'              => 'ids',
+		'no_found_rows'       => true,
+		'ignore_sticky_posts' => true,
 	);
 	$clause = nfo_sermons_elementor_archive_clause();
 	if ( $clause ) {
 		$args['tax_query'] = array( $clause );
 	}
-	return $ids = ( new WP_Query( $args ) )->posts;
+	$ids     = ( new WP_Query( $args ) )->posts;
+	$running = false;
+	return $ids;
 }
 
 /**
@@ -71,6 +88,9 @@ function nfo_sermons_featured_ids() {
 add_action(
 	'elementor/query/nfo_featured',
 	static function ( WP_Query $query ) {
+		if ( $query->get( 'nfo_featured_lookup' ) ) {
+			return;
+		}
 		$query->set( 'post_type', NFO_SERMON_POST_TYPE );
 		$query->set( 'posts_per_page', max( 1, (int) nfo_sermons_setting( 'featured_count' ) ) );
 		$query->set( 'orderby', 'date' );
@@ -90,6 +110,9 @@ add_action(
 add_action(
 	'elementor/query/nfo_main',
 	static function ( WP_Query $query ) {
+		if ( $query->get( 'nfo_featured_lookup' ) ) {
+			return;
+		}
 		$query->set( 'post_type', NFO_SERMON_POST_TYPE );
 		nfo_sermons_elementor_scope_to_archive( $query );
 		$exclude = nfo_sermons_featured_ids();
