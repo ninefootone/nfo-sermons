@@ -77,10 +77,27 @@ function nfo_sermons_featured_ids() {
 	if ( $clause ) {
 		$args['tax_query'] = array( $clause );
 	}
-	$ids     = ( new WP_Query( $args ) )->posts;
+	// Elementor can still change a query run while its widget is rendering
+	// (it gave this lookup 6 posts instead of 1), so trim to the count.
+	$ids     = array_slice( array_map( 'intval', ( new WP_Query( $args ) )->posts ), 0, $count );
 	$running = false;
 	return $ids;
 }
+
+/**
+ * Work the featured IDs out once per page, after the main query and before
+ * any Elementor widget renders, so no widget's query hooks can touch the
+ * lookup. (Elementor's AJAX pagination has no main query and falls back
+ * to the lazy lookup above.)
+ */
+add_action(
+	'wp',
+	static function () {
+		if ( ! is_admin() ) {
+			nfo_sermons_featured_ids();
+		}
+	}
+);
 
 /**
  * nfo_featured: the latest N sermons (N = Settings → Featured sermons).
