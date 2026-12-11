@@ -55,29 +55,3 @@ function nfo_sermons_register_post_type() {
 // a nested base like talks/church/arborfield isn't mistaken for a sermon
 // when the single sermon slug is also "talks".
 add_action( 'init', 'nfo_sermons_register_post_type', 1 );
-
-/**
- * Remove the raw Custom Fields box (fields are edited through ACF) and
- * relabel the excerpt box as a plain "Description (optional)".
- */
-function nfo_sermons_excerpt_box() {
-	remove_meta_box( 'postcustom', NFO_SERMON_POST_TYPE, 'normal' );
-	remove_meta_box( 'postexcerpt', NFO_SERMON_POST_TYPE, 'normal' );
-	add_meta_box(
-		'postexcerpt',
-		__( 'Description (optional)', 'nfo-sermons' ),
-		'nfo_sermons_excerpt_box_html',
-		NFO_SERMON_POST_TYPE,
-		'normal',
-		'high'
-	);
-}
-add_action( 'add_meta_boxes_' . NFO_SERMON_POST_TYPE, 'nfo_sermons_excerpt_box' );
-
-function nfo_sermons_excerpt_box_html( $post ) {
-	printf(
-		'<label class="screen-reader-text" for="excerpt">%1$s</label><textarea rows="4" cols="40" name="excerpt" id="excerpt" style="width:100%%">%2$s</textarea>',
-		esc_html__( 'Description', 'nfo-sermons' ),
-		esc_textarea( $post->post_excerpt )
-	);
-}

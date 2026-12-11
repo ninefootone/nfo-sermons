@@ -8,13 +8,27 @@
 .nfo-checklist li { margin: 0 0 4px; }
 .nfo-checklist li[hidden] { display: none; }
 .nfo-series-hint { margin-top: 0; }
-.nfo-terms-grid { display: grid; grid-template-columns: repeat( 3, minmax( 0, 1fr ) ); gap: 0 16px; align-items: start; padding-top: 6px; }
-@media ( max-width: 1100px ) { .nfo-terms-grid { grid-template-columns: 1fr 1fr; } }
-@media ( max-width: 700px ) { .nfo-terms-grid { grid-template-columns: 1fr; } }
-/* Each picker looks like its own sidebar box. */
-.nfo-terms-section { margin-bottom: 16px; border: 1px solid #c3c4c7; background: #fff; box-shadow: 0 1px 1px rgba( 0, 0, 0, .04 ); }
-.nfo-terms-section > h4 { margin: 0; padding: 8px 12px; font-size: 14px; border-bottom: 1px solid #c3c4c7; }
-.nfo-terms-body { padding: 10px 12px 12px; }
-.nfo-terms-body > :last-child, .nfo-terms-body .description:last-child { margin-bottom: 0; }
-.nfo-terms-body input[type="text"] { width: 100%; }
-.nfo-terms-section h4 .description { font-weight: normal; }
+
+/* The sermon form: one column, label on the left, top to bottom. */
+.nfo-sermon-form { margin: 20px 0; background: #fff; border: 1px solid #c3c4c7; box-shadow: 0 1px 1px rgba( 0, 0, 0, .04 ); }
+.nfo-row { display: grid; grid-template-columns: 170px minmax( 0, 1fr ); gap: 8px 20px; padding: 14px 16px; border-top: 1px solid #f0f0f1; }
+.nfo-row:first-child { border-top: 0; }
+.nfo-row-label { font-weight: 600; padding-top: 5px; }
+.nfo-row-field { max-width: 680px; }
+.nfo-row-field > p:last-child, .nfo-row-field .description:last-child { margin-bottom: 0; }
+.nfo-row-field .description { margin-top: 4px; }
+@media ( max-width: 782px ) { .nfo-row { grid-template-columns: 1fr; } }
+.nfo-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.nfo-pair > p { margin: 0; }
+@media ( max-width: 600px ) { .nfo-pair { grid-template-columns: 1fr; } }
+.nfo-sub-label { display: block; margin-bottom: 4px; }
+.nfo-row-field label[for] { display: block; margin-bottom: 4px; }
+.nfo-church-list label, .nfo-series-list label { display: inline; }
+.nfo-media { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.nfo-media-name { word-break: break-all; }
+.nfo-media-preview { flex-basis: 100%; max-width: 240px; height: auto; border: 1px solid #dcdcde; }
+.nfo-media [hidden] { display: none; }
+.nfo-slots { margin-top: 12px; }
+.nfo-slot { margin: 0 0 10px; padding: 10px 12px; border: 1px solid #dcdcde; background: #f6f7f7; }
+.nfo-slot[hidden], .nfo-slot-add[hidden] { display: none; }
+.nfo-slot > p:first-child { margin-top: 0; }

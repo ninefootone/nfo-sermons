@@ -11,7 +11,9 @@
  *   ticked churches.
  * - Series admin screens: a Churches field (one meta row per church).
  *
- * Bible books keep WordPress's own checkbox box.
+ * - Bible books: chips too, but only the 66 books (abbreviations work).
+ *
+ * The form that places these on the screen is edit-screen.php.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -38,66 +40,6 @@ function nfo_sermons_chip_taxonomies() {
 
 function nfo_sermons_church_picker_enabled() {
 	return taxonomy_exists( 'nfo_church' ) && '1' === nfo_sermons_setting( 'multi_church' );
-}
-
-/* ------------------------------------------------------------------------
- * Meta boxes
- * --------------------------------------------------------------------- */
-
-function nfo_sermons_picker_boxes( $post ) {
-	// Replace WordPress's own side boxes for these taxonomies with one
-	// box in the main column (the side column gets too long to scroll).
-	foreach ( array_merge( nfo_sermons_chip_taxonomies(), array( 'series', 'nfo_church', 'nfo_book' ) ) as $taxonomy ) {
-		remove_meta_box( $taxonomy . 'div', NFO_SERMON_POST_TYPE, 'side' );
-	}
-	add_meta_box(
-		'nfo-terms',
-		nfo_sermons_church_picker_enabled() ? __( 'Church, series and speakers', 'nfo-sermons' ) : __( 'Series and speakers', 'nfo-sermons' ),
-		'nfo_sermons_terms_box',
-		NFO_SERMON_POST_TYPE,
-		'normal',
-		'high'
-	);
-}
-add_action( 'add_meta_boxes_' . NFO_SERMON_POST_TYPE, 'nfo_sermons_picker_boxes', 20 );
-
-/**
- * All the pickers in one main-column box:
- *   Churches + Services | Series + Bible books | Speakers + Topics
- */
-function nfo_sermons_terms_box( $post ) {
-	$section = static function ( $title, $callback ) {
-		echo '<div class="nfo-terms-section"><h4>' . esc_html( $title ) . '</h4><div class="nfo-terms-body">';
-		$callback();
-		echo '</div></div>';
-	};
-	$chips = static function ( $taxonomy ) use ( $post, $section ) {
-		if ( taxonomy_exists( $taxonomy ) ) {
-			$section( get_taxonomy( $taxonomy )->labels->name, static fn() => nfo_sermons_chips_box( $post, array( 'args' => array( 'taxonomy' => $taxonomy ) ) ) );
-		}
-	};
-
-	echo '<div class="nfo-terms-grid">';
-
-	echo '<div class="nfo-terms-col">';
-	if ( nfo_sermons_church_picker_enabled() ) {
-		$section( __( 'Churches', 'nfo-sermons' ), static fn() => nfo_sermons_church_box( $post ) );
-	}
-	$chips( 'nfo_service' );
-	echo '</div>';
-
-	echo '<div class="nfo-terms-col">';
-	$section( __( 'Series', 'nfo-sermons' ), static fn() => nfo_sermons_series_box( $post ) );
-	$chips( 'nfo_book' );
-	echo '</div>';
-
-	echo '<div class="nfo-terms-col">';
-	$chips( 'nfo_speaker' );
-	$chips( 'nfo_tags' );
-	echo '</div>';
-
-	echo '</div>';
-
 }
 
 function nfo_sermons_post_term_ids( $post_id, $taxonomy ) {
@@ -339,7 +281,8 @@ add_action(
 		if ( ! $screen || NFO_SERMON_POST_TYPE !== $screen->post_type || 'post' !== $screen->base ) {
 			return;
 		}
+		wp_enqueue_media();
 		wp_enqueue_style( 'nfo-sermons-pickers', plugins_url( 'assets/pickers.css', NFO_SERMONS_FILE ), array(), NFO_SERMONS_VERSION );
-		wp_enqueue_script( 'nfo-sermons-pickers', plugins_url( 'assets/pickers.js', NFO_SERMONS_FILE ), array(), NFO_SERMONS_VERSION, true );
+		wp_enqueue_script( 'nfo-sermons-pickers', plugins_url( 'assets/pickers.js', NFO_SERMONS_FILE ), array( 'media-editor' ), NFO_SERMONS_VERSION, true );
 	}
 );

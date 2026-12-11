@@ -1,4 +1,4 @@
-/* NFO Sermons: edit screen pickers. No dependencies. */
+/* NFO Sermons: sermon edit screen. Uses wp.media for file buttons. */
 ( function () {
 	'use strict';
 
@@ -115,4 +115,71 @@
 		}
 		filterSeries();
 	}
+	/* File buttons (media library). */
+	document.querySelectorAll( '.nfo-media' ).forEach( function ( box ) {
+		var hidden = box.querySelector( 'input[type=hidden]' );
+		var name = box.querySelector( '.nfo-media-name' );
+		var preview = box.querySelector( '.nfo-media-preview' );
+		var choose = box.querySelector( '.nfo-media-choose' );
+		var remove = box.querySelector( '.nfo-media-remove' );
+		var frame;
+
+		choose.addEventListener( 'click', function () {
+			if ( ! window.wp || ! wp.media ) {
+				return;
+			}
+			if ( ! frame ) {
+				var options = { title: choose.textContent, multiple: false, button: { text: 'Use this file' } };
+				if ( box.dataset.kind ) {
+					options.library = { type: box.dataset.kind };
+				}
+				frame = wp.media( options );
+				frame.on( 'select', function () {
+					var file = frame.state().get( 'selection' ).first().toJSON();
+					hidden.value = file.id;
+					name.textContent = file.filename || file.title;
+					name.href = file.url;
+					name.hidden = false;
+					if ( preview ) {
+						var sizes = file.sizes || {};
+						preview.src = ( sizes.medium || sizes.full || file ).url;
+						preview.hidden = false;
+					}
+					remove.hidden = false;
+					choose.textContent = 'Replace';
+				} );
+			}
+			frame.open();
+		} );
+
+		remove.addEventListener( 'click', function () {
+			hidden.value = box.dataset.empty || '';
+			name.hidden = true;
+			if ( preview ) {
+				preview.hidden = true;
+			}
+			remove.hidden = true;
+			choose.textContent = 'Choose file';
+		} );
+	} );
+
+	/* Extra audio and download slots: "Add another" shows the next one. */
+	document.querySelectorAll( '.nfo-slots' ).forEach( function ( wrap ) {
+		var button = wrap.querySelector( '.nfo-slot-add' );
+		function update() {
+			button.hidden = ! wrap.querySelector( '.nfo-slot[hidden]' );
+		}
+		button.addEventListener( 'click', function () {
+			var next = wrap.querySelector( '.nfo-slot[hidden]' );
+			if ( next ) {
+				next.hidden = false;
+				var first = next.querySelector( 'input[type=text], input[type=url]' );
+				if ( first ) {
+					first.focus();
+				}
+			}
+			update();
+		} );
+		update();
+	} );
 } )();
