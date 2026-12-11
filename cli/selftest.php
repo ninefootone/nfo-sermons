@@ -58,10 +58,12 @@ class NFO_Sermons_Selftest_Command {
 
 		foreach ( nfo_sermons_taxonomy_definitions() as $taxonomy => $def ) {
 			$terms = get_terms( array( 'taxonomy' => $taxonomy, 'number' => 1, 'hide_empty' => true ) );
-			if ( $terms && ! is_wp_error( $terms ) ) {
+			// reset(), not [0]: with hide_empty, hierarchical taxonomies can return non-zero keys.
+			$term = ( $terms && ! is_wp_error( $terms ) ) ? reset( $terms ) : null;
+			if ( $term instanceof WP_Term ) {
 				$admin[ $def[2] . ' list' ] = admin_url( 'edit-tags.php?taxonomy=' . $taxonomy . '&post_type=' . NFO_SERMON_POST_TYPE );
-				$admin[ $def[1] . ' edit' ]  = admin_url( 'term.php?taxonomy=' . $taxonomy . '&tag_ID=' . $terms[0]->term_id . '&post_type=' . NFO_SERMON_POST_TYPE );
-				$front[ $def[1] . ' page' ]  = get_term_link( $terms[0] );
+				$admin[ $def[1] . ' edit' ]  = admin_url( 'term.php?taxonomy=' . $taxonomy . '&tag_ID=' . $term->term_id . '&post_type=' . NFO_SERMON_POST_TYPE );
+				$front[ $def[1] . ' page' ]  = get_term_link( $term );
 			}
 		}
 

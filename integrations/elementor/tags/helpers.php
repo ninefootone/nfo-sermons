@@ -104,7 +104,7 @@ function nfo_sermons_el_terms( $post_id, $taxonomy ) {
 		return array();
 	}
 	$terms = get_the_terms( $post_id, $taxonomy );
-	return is_array( $terms ) ? $terms : array();
+	return is_array( $terms ) ? array_values( $terms ) : array();
 }
 
 /**
