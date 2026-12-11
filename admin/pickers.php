@@ -24,8 +24,8 @@ const NFO_SERMONS_PICKER_NONCE = 'nfo_sermons_pickers';
 function nfo_sermons_picker_nonce() {
 	static $done = false;
 	if ( ! $done ) {
-		nfo_sermons_picker_nonce();
 		$done = true;
+		wp_nonce_field( NFO_SERMONS_PICKER_NONCE, NFO_SERMONS_PICKER_NONCE );
 	}
 }
 
