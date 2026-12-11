@@ -45,21 +45,54 @@ function nfo_sermons_church_picker_enabled() {
  * --------------------------------------------------------------------- */
 
 function nfo_sermons_picker_boxes( $post ) {
-	// Replace WordPress's own boxes for these taxonomies.
-	foreach ( array_merge( nfo_sermons_chip_taxonomies(), array( 'series', 'nfo_church' ) ) as $taxonomy ) {
+	// Replace WordPress's own side boxes for these taxonomies with one
+	// box in the main column (the side column gets too long to scroll).
+	foreach ( array_merge( nfo_sermons_chip_taxonomies(), array( 'series', 'nfo_church', 'nfo_book' ) ) as $taxonomy ) {
 		remove_meta_box( $taxonomy . 'div', NFO_SERMON_POST_TYPE, 'side' );
 	}
-
-	if ( nfo_sermons_church_picker_enabled() ) {
-		add_meta_box( 'nfo-churches', __( 'Churches', 'nfo-sermons' ), 'nfo_sermons_church_box', NFO_SERMON_POST_TYPE, 'side', 'high' );
-	}
-	add_meta_box( 'nfo-series', __( 'Series', 'nfo-sermons' ), 'nfo_sermons_series_box', NFO_SERMON_POST_TYPE, 'side', 'high' );
-	foreach ( nfo_sermons_chip_taxonomies() as $taxonomy ) {
-		$tax = get_taxonomy( $taxonomy );
-		add_meta_box( 'nfo-' . $taxonomy, $tax->labels->name, 'nfo_sermons_chips_box', NFO_SERMON_POST_TYPE, 'side', 'default', array( 'taxonomy' => $taxonomy ) );
-	}
+	add_meta_box(
+		'nfo-terms',
+		nfo_sermons_church_picker_enabled() ? __( 'Church, series and speakers', 'nfo-sermons' ) : __( 'Series and speakers', 'nfo-sermons' ),
+		'nfo_sermons_terms_box',
+		NFO_SERMON_POST_TYPE,
+		'normal',
+		'high'
+	);
 }
 add_action( 'add_meta_boxes_' . NFO_SERMON_POST_TYPE, 'nfo_sermons_picker_boxes', 20 );
+
+/**
+ * All the pickers in one main-column box, laid out in columns.
+ */
+function nfo_sermons_terms_box( $post ) {
+	echo '<div class="nfo-terms-grid">';
+
+	if ( nfo_sermons_church_picker_enabled() ) {
+		echo '<div class="nfo-terms-col"><h4>' . esc_html__( 'Churches', 'nfo-sermons' ) . '</h4>';
+		nfo_sermons_church_box( $post );
+		echo '</div>';
+	}
+
+	echo '<div class="nfo-terms-col"><h4>' . esc_html__( 'Series', 'nfo-sermons' ) . '</h4>';
+	nfo_sermons_series_box( $post );
+	echo '</div>';
+
+	foreach ( nfo_sermons_chip_taxonomies() as $taxonomy ) {
+		echo '<div class="nfo-terms-col"><h4>' . esc_html( get_taxonomy( $taxonomy )->labels->name ) . '</h4>';
+		nfo_sermons_chips_box( $post, array( 'args' => array( 'taxonomy' => $taxonomy ) ) );
+		echo '</div>';
+	}
+
+	if ( taxonomy_exists( 'nfo_book' ) ) {
+		echo '<div class="nfo-terms-col nfo-terms-books"><h4>' . esc_html__( 'Bible books', 'nfo-sermons' ) . '</h4>';
+		echo '<p class="description">' . esc_html__( 'Set from the passage when you save. Change them here if needed.', 'nfo-sermons' ) . '</p>';
+		// WordPress's own checklist; it saves itself.
+		post_categories_meta_box( $post, array( 'args' => array( 'taxonomy' => 'nfo_book' ) ) );
+		echo '</div>';
+	}
+
+	echo '</div>';
+}
 
 function nfo_sermons_post_term_ids( $post_id, $taxonomy ) {
 	$ids = wp_get_object_terms( $post_id, $taxonomy, array( 'fields' => 'ids', 'orderby' => 'term_order' ) );

@@ -8,3 +8,7 @@
 .nfo-checklist li { margin: 0 0 4px; }
 .nfo-checklist li[hidden] { display: none; }
 .nfo-series-hint { margin-top: 0; }
+.nfo-terms-grid { display: grid; grid-template-columns: repeat( auto-fill, minmax( 220px, 1fr ) ); gap: 16px 24px; }
+.nfo-terms-col h4 { margin: 0 0 8px; }
+.nfo-terms-books .categorydiv .tabs-panel { max-height: 220px; }
+.nfo-terms-books #nfo_book-adder { display: none; } /* The 66 books are fixed. */
