@@ -8,9 +8,13 @@
 .nfo-checklist li { margin: 0 0 4px; }
 .nfo-checklist li[hidden] { display: none; }
 .nfo-series-hint { margin-top: 0; }
-.nfo-terms-grid { display: grid; grid-template-columns: repeat( 3, minmax( 0, 1fr ) ); gap: 0 32px; align-items: start; }
+.nfo-terms-grid { display: grid; grid-template-columns: repeat( 3, minmax( 0, 1fr ) ); gap: 0 16px; align-items: start; padding-top: 6px; }
 @media ( max-width: 1100px ) { .nfo-terms-grid { grid-template-columns: 1fr 1fr; } }
 @media ( max-width: 700px ) { .nfo-terms-grid { grid-template-columns: 1fr; } }
-.nfo-terms-section { margin-bottom: 20px; }
-.nfo-terms-section h4 { margin: 0 0 8px; }
+/* Each picker looks like its own sidebar box. */
+.nfo-terms-section { margin-bottom: 16px; border: 1px solid #c3c4c7; background: #fff; box-shadow: 0 1px 1px rgba( 0, 0, 0, .04 ); }
+.nfo-terms-section > h4 { margin: 0; padding: 8px 12px; font-size: 14px; border-bottom: 1px solid #c3c4c7; }
+.nfo-terms-body { padding: 10px 12px 12px; }
+.nfo-terms-body > :last-child, .nfo-terms-body .description:last-child { margin-bottom: 0; }
+.nfo-terms-body input[type="text"] { width: 100%; }
 .nfo-terms-section h4 .description { font-weight: normal; }

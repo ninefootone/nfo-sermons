@@ -67,9 +67,9 @@ add_action( 'add_meta_boxes_' . NFO_SERMON_POST_TYPE, 'nfo_sermons_picker_boxes'
  */
 function nfo_sermons_terms_box( $post ) {
 	$section = static function ( $title, $callback ) {
-		echo '<div class="nfo-terms-section"><h4>' . esc_html( $title ) . '</h4>';
+		echo '<div class="nfo-terms-section"><h4>' . esc_html( $title ) . '</h4><div class="nfo-terms-body">';
 		$callback();
-		echo '</div>';
+		echo '</div></div>';
 	};
 	$chips = static function ( $taxonomy ) use ( $post, $section ) {
 		if ( taxonomy_exists( $taxonomy ) ) {
