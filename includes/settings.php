@@ -62,12 +62,12 @@ function nfo_sermons_setting_fields() {
 			'fields' => array(
 				'slug_archive' => array( 'path', __( 'Sermon listing', 'nfo-sermons' ), __( 'Can be nested, e.g. resources/talks. A normal page at the same address is hidden by the listing.', 'nfo-sermons' ) ),
 				'slug_single'  => array( 'path', __( 'Single sermon', 'nfo-sermons' ), __( 'e.g. sermons gives /sermons/sermon-title/', 'nfo-sermons' ) ),
-				'slug_series'  => array( 'slug', __( 'Series', 'nfo-sermons' ) ),
-				'slug_speaker' => array( 'slug', __( 'Speaker', 'nfo-sermons' ) ),
-				'slug_church'  => array( 'slug', __( 'Church', 'nfo-sermons' ) ),
-				'slug_book'    => array( 'slug', __( 'Bible book', 'nfo-sermons' ) ),
-				'slug_service' => array( 'slug', __( 'Service', 'nfo-sermons' ) ),
-				'slug_topic'   => array( 'slug', __( 'Topic', 'nfo-sermons' ) ),
+				'slug_series'  => array( 'path', __( 'Series', 'nfo-sermons' ), __( 'e.g. series, or nested under the listing: talks/series', 'nfo-sermons' ) ),
+				'slug_speaker' => array( 'path', __( 'Speaker', 'nfo-sermons' ), __( 'e.g. speaker, or nested under the listing: talks/speaker', 'nfo-sermons' ) ),
+				'slug_church'  => array( 'path', __( 'Church', 'nfo-sermons' ), __( 'e.g. church, or nested under the listing: talks/church', 'nfo-sermons' ) ),
+				'slug_book'    => array( 'path', __( 'Bible book', 'nfo-sermons' ), __( 'e.g. book, or nested under the listing: talks/book', 'nfo-sermons' ) ),
+				'slug_service' => array( 'path', __( 'Service', 'nfo-sermons' ), __( 'e.g. service, or nested under the listing: talks/service', 'nfo-sermons' ) ),
+				'slug_topic'   => array( 'path', __( 'Topic', 'nfo-sermons' ), __( 'e.g. topic, or nested under the listing: talks/topic', 'nfo-sermons' ) ),
 			),
 		),
 		'features'  => array(

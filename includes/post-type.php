@@ -51,7 +51,10 @@ function nfo_sermons_register_post_type() {
 		)
 	);
 }
-add_action( 'init', 'nfo_sermons_register_post_type', 0 );
+// Priority 1, after the taxonomies (0): their URL rules then come first, so
+// a nested base like talks/church/arborfield isn't mistaken for a sermon
+// when the single sermon slug is also "talks".
+add_action( 'init', 'nfo_sermons_register_post_type', 1 );
 
 /**
  * Remove the raw Custom Fields box (fields are edited through ACF) and
