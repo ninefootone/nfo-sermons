@@ -57,11 +57,33 @@ function nfo_sermons_audio_shortcode( $atts ) {
 	$preload = in_array( $atts['preload'], array( 'none', 'metadata', 'auto' ), true ) ? $atts['preload'] : 'none';
 
 	// wp_audio_shortcode only plays types it knows; most sermon files are mp3/m4a.
-	return '<div class="nfo-sermon-audio">' . wp_audio_shortcode(
+	$player = wp_audio_shortcode(
 		array(
 			'src'     => esc_url_raw( $url ),
 			'preload' => $preload,
 		)
-	) . '</div>';
+	);
+	nfo_sermons_audio_responsive_css();
+	return '<div class="nfo-sermon-audio">' . $player . '</div>';
+}
+
+/**
+ * WordPress's player fixes its width in pixels when the page loads, so it
+ * can overflow a narrow column or phone screen. Make it fit its container,
+ * and drop the volume slider on very small screens (phones use their own
+ * volume buttons). Added once, to the player's own stylesheet.
+ */
+function nfo_sermons_audio_responsive_css() {
+	static $done = false;
+	if ( $done ) {
+		return;
+	}
+	$done = true;
+	wp_add_inline_style(
+		'wp-mediaelement',
+		'.nfo-sermon-audio{max-width:100%;min-width:0}'
+		. '.nfo-sermon-audio .mejs-container,.nfo-sermon-audio audio{width:100%!important;max-width:100%}'
+		. '@media (max-width:480px){.nfo-sermon-audio .mejs-horizontal-volume-slider{display:none}}'
+	);
 }
 add_shortcode( 'nfo_sermon_audio', 'nfo_sermons_audio_shortcode' );
