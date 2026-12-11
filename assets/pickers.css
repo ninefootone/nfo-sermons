@@ -8,7 +8,12 @@
 .nfo-checklist li { margin: 0 0 4px; }
 .nfo-checklist li[hidden] { display: none; }
 .nfo-series-hint { margin-top: 0; }
-.nfo-terms-grid { display: grid; grid-template-columns: repeat( auto-fill, minmax( 220px, 1fr ) ); gap: 16px 24px; }
-.nfo-terms-col h4 { margin: 0 0 8px; }
-.nfo-terms-books .categorydiv .tabs-panel { max-height: 220px; }
-.nfo-terms-books #nfo_book-adder { display: none; } /* The 66 books are fixed. */
+.nfo-terms-grid { display: grid; grid-template-columns: repeat( 3, minmax( 0, 1fr ) ); gap: 0 32px; align-items: start; }
+@media ( max-width: 1100px ) { .nfo-terms-grid { grid-template-columns: 1fr 1fr; } }
+@media ( max-width: 700px ) { .nfo-terms-grid { grid-template-columns: 1fr; } }
+.nfo-terms-section { margin-bottom: 20px; }
+.nfo-terms-section h4 { margin: 0 0 8px; }
+.nfo-terms-section h4 .description { font-weight: normal; }
+.nfo-terms-books { border-top: 1px solid #dcdcde; padding-top: 12px; margin-bottom: 0; }
+.nfo-book-list { columns: 6 140px; column-gap: 16px; max-height: 190px; overflow-y: auto; margin: 0; }
+.nfo-book-list li { margin: 0 0 2px; break-inside: avoid; }

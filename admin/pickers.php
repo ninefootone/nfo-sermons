@@ -62,36 +62,75 @@ function nfo_sermons_picker_boxes( $post ) {
 add_action( 'add_meta_boxes_' . NFO_SERMON_POST_TYPE, 'nfo_sermons_picker_boxes', 20 );
 
 /**
- * All the pickers in one main-column box, laid out in columns.
+ * All the pickers in one main-column box:
+ *   Churches + Services | Series | Speakers + Topics
+ *   Bible books (full width, in Bible order)
  */
 function nfo_sermons_terms_box( $post ) {
+	$section = static function ( $title, $callback ) {
+		echo '<div class="nfo-terms-section"><h4>' . esc_html( $title ) . '</h4>';
+		$callback();
+		echo '</div>';
+	};
+	$chips = static function ( $taxonomy ) use ( $post, $section ) {
+		if ( taxonomy_exists( $taxonomy ) ) {
+			$section( get_taxonomy( $taxonomy )->labels->name, static fn() => nfo_sermons_chips_box( $post, array( 'args' => array( 'taxonomy' => $taxonomy ) ) ) );
+		}
+	};
+
 	echo '<div class="nfo-terms-grid">';
 
+	echo '<div class="nfo-terms-col">';
 	if ( nfo_sermons_church_picker_enabled() ) {
-		echo '<div class="nfo-terms-col"><h4>' . esc_html__( 'Churches', 'nfo-sermons' ) . '</h4>';
-		nfo_sermons_church_box( $post );
-		echo '</div>';
+		$section( __( 'Churches', 'nfo-sermons' ), static fn() => nfo_sermons_church_box( $post ) );
 	}
-
-	echo '<div class="nfo-terms-col"><h4>' . esc_html__( 'Series', 'nfo-sermons' ) . '</h4>';
-	nfo_sermons_series_box( $post );
+	$chips( 'nfo_service' );
 	echo '</div>';
 
-	foreach ( nfo_sermons_chip_taxonomies() as $taxonomy ) {
-		echo '<div class="nfo-terms-col"><h4>' . esc_html( get_taxonomy( $taxonomy )->labels->name ) . '</h4>';
-		nfo_sermons_chips_box( $post, array( 'args' => array( 'taxonomy' => $taxonomy ) ) );
-		echo '</div>';
-	}
+	echo '<div class="nfo-terms-col">';
+	$section( __( 'Series', 'nfo-sermons' ), static fn() => nfo_sermons_series_box( $post ) );
+	echo '</div>';
+
+	echo '<div class="nfo-terms-col">';
+	$chips( 'nfo_speaker' );
+	$chips( 'nfo_tags' );
+	echo '</div>';
+
+	echo '</div>';
 
 	if ( taxonomy_exists( 'nfo_book' ) ) {
-		echo '<div class="nfo-terms-col nfo-terms-books"><h4>' . esc_html__( 'Bible books', 'nfo-sermons' ) . '</h4>';
-		echo '<p class="description">' . esc_html__( 'Set from the passage when you save. Change them here if needed.', 'nfo-sermons' ) . '</p>';
-		// WordPress's own checklist; it saves itself.
-		post_categories_meta_box( $post, array( 'args' => array( 'taxonomy' => 'nfo_book' ) ) );
+		echo '<div class="nfo-terms-section nfo-terms-books"><h4>' . esc_html__( 'Bible books', 'nfo-sermons' ) . ' <span class="description">' . esc_html__( '(set from the passage when you save; change here if needed)', 'nfo-sermons' ) . '</span></h4>';
+		nfo_sermons_books_box( $post );
 		echo '</div>';
 	}
+}
 
-	echo '</div>';
+/**
+ * Bible books in Bible order, in columns. Uses WordPress's own tax_input
+ * field, so core saves it.
+ */
+function nfo_sermons_books_box( $post ) {
+	$ticked = nfo_sermons_post_term_ids( $post->ID, 'nfo_book' );
+	$books  = get_terms(
+		array(
+			'taxonomy'   => 'nfo_book',
+			'hide_empty' => false,
+			'meta_key'   => 'nfo_book_number', // phpcs:ignore WordPress.DB.SlowDBQuery
+			'orderby'    => 'meta_value_num',
+			'order'      => 'ASC',
+		)
+	);
+	echo '<input type="hidden" name="tax_input[nfo_book][]" value="0">';
+	echo '<ul class="nfo-book-list">';
+	foreach ( is_wp_error( $books ) ? array() : $books as $book ) {
+		printf(
+			'<li><label><input type="checkbox" name="tax_input[nfo_book][]" value="%1$d" %2$s> %3$s</label></li>',
+			(int) $book->term_id,
+			checked( in_array( (int) $book->term_id, $ticked, true ), true, false ),
+			esc_html( nfo_sermons_decoded_name( $book ) )
+		);
+	}
+	echo '</ul>';
 }
 
 function nfo_sermons_post_term_ids( $post_id, $taxonomy ) {
