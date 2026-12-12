@@ -40,7 +40,9 @@
 :where(.nfo-filter-reset) { font-size: .8em; color: var(--nfo-accent); }
 
 /* ---- Downloads list ---- */
-:where(.nfo-downloads) { display: flex; flex-direction: column; gap: 6px; }
+:where(.nfo-downloads-list) { display: flex; flex-direction: column; gap: 6px; }
+:where(.nfo-downloads-inline) { row-gap: 6px; }
+:where(.nfo-download-sep) { opacity: .4; }
 :where(.nfo-download a) { color: var(--nfo-accent); font-weight: 600; text-decoration: none; }
 
 /* ---- Audio player (WordPress's own, from [nfo_sermon_audio]) ----

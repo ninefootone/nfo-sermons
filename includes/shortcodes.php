@@ -108,10 +108,15 @@ function nfo_sermons_download_url( $post_id, $i ) {
  *                  audio_extra  extra audio files 2-4
  *                  downloads    downloads 1-4
  *   audio_label  text for the main audio link (default "Download")
- *   icon         yes (default) | no: a download arrow before each link
+ *   icon         yes (default): headphones for audio, a page for documents
+ *                arrow: a download arrow for everything | no: none
+ *   layout       list (default, one per line) | inline (side by side)
+ *   separator    text between items when inline (default "|"); "" for none
  *   id           a sermon ID, if not the current one
  *
- * Markup: ul.nfo-downloads > li.nfo-download.nfo-download-{audio|audio-2|download-1…} > a
+ * Markup: ul.nfo-downloads.nfo-downloads-{list|inline}
+ *   > li.nfo-download.nfo-download-{audio|audio-2|download-1…}.nfo-download-type-{audio|doc} > a
+ *   (inline: span.nfo-download-sep between items)
  */
 function nfo_sermons_downloads_shortcode( $atts ) {
 	$atts = shortcode_atts(
@@ -119,6 +124,8 @@ function nfo_sermons_downloads_shortcode( $atts ) {
 			'show'        => 'audio,audio_extra,downloads',
 			'audio_label' => __( 'Download', 'nfo-sermons' ),
 			'icon'        => 'yes',
+			'layout'      => 'list',
+			'separator'   => '|',
 			'id'          => 0,
 		),
 		$atts,
@@ -133,16 +140,16 @@ function nfo_sermons_downloads_shortcode( $atts ) {
 	$items = array();
 	foreach ( array_map( 'trim', explode( ',', strtolower( (string) $atts['show'] ) ) ) as $group ) {
 		if ( 'audio' === $group ) {
-			$items[] = array( 'audio', nfo_sermons_audio_url( $post_id, 'audio' ), $atts['audio_label'] );
+			$items[] = array( 'audio', nfo_sermons_audio_url( $post_id, 'audio' ), $atts['audio_label'], 'audio' );
 		} elseif ( 'audio_extra' === $group ) {
 			for ( $i = 2; $i <= 4; $i++ ) {
 				$label   = (string) get_post_meta( $post_id, "nfo_sermon_audio_{$i}_label", true );
 				/* translators: %d: audio slot number */
-				$items[] = array( "audio-{$i}", nfo_sermons_audio_url( $post_id, "audio_{$i}" ), '' !== $label ? $label : sprintf( __( 'Audio %d', 'nfo-sermons' ), $i ) );
+				$items[] = array( "audio-{$i}", nfo_sermons_audio_url( $post_id, "audio_{$i}" ), '' !== $label ? $label : sprintf( __( 'Audio %d', 'nfo-sermons' ), $i ), 'audio' );
 			}
 		} elseif ( 'downloads' === $group ) {
 			for ( $i = 1; $i <= 4; $i++ ) {
-				$items[] = array( "download-{$i}", nfo_sermons_download_url( $post_id, $i ), nfo_sermons_download_label( $post_id, $i ) );
+				$items[] = array( "download-{$i}", nfo_sermons_download_url( $post_id, $i ), nfo_sermons_download_label( $post_id, $i ), 'doc' );
 			}
 		}
 	}
@@ -152,12 +159,22 @@ function nfo_sermons_downloads_shortcode( $atts ) {
 	}
 
 	nfo_sermons_enqueue_front();
-	$icon = 'no' !== strtolower( (string) $atts['icon'] );
-	$html = '<ul class="nfo-downloads' . ( $icon ? ' nfo-downloads-icons' : '' ) . '">';
+	$icon   = strtolower( (string) $atts['icon'] );
+	$inline = 'inline' === strtolower( (string) $atts['layout'] );
+	$class  = 'nfo-downloads nfo-downloads-' . ( $inline ? 'inline' : 'list' );
+	if ( 'no' !== $icon ) {
+		$class .= ' nfo-downloads-icons' . ( 'arrow' === $icon ? ' nfo-downloads-arrow' : '' );
+	}
+	$html  = '<ul class="' . esc_attr( $class ) . '">';
+	$first = true;
 	foreach ( $items as $item ) {
-		list( $key, $url, $label ) = $item;
-		$html .= '<li class="nfo-download nfo-download-' . esc_attr( $key ) . '"><a href="' . esc_url( $url ) . '" download>'
-			. esc_html( html_entity_decode( $label, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) . '</a></li>';
+		list( $key, $url, $label, $type ) = $item;
+		$html .= '<li class="nfo-download nfo-download-' . esc_attr( $key ) . ' nfo-download-type-' . esc_attr( $type ) . '">';
+		if ( $inline && ! $first && '' !== (string) $atts['separator'] ) {
+			$html .= '<span class="nfo-download-sep" aria-hidden="true">' . esc_html( $atts['separator'] ) . '</span>';
+		}
+		$html .= '<a href="' . esc_url( $url ) . '" download>' . esc_html( html_entity_decode( $label, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) . '</a></li>';
+		$first = false;
 	}
 	return $html . '</ul>';
 }
