@@ -113,6 +113,6 @@ function nfo_sermons_el_terms( $post_id, $taxonomy ) {
  * object per item there).
  */
 function nfo_sermons_el_current_term() {
-	$term = apply_filters( 'nfo_sermons_elementor_current_term', get_queried_object() );
+	$term = apply_filters( 'nfo_sermons_elementor_current_term', nfo_sermons_page_object() );
 	return $term instanceof WP_Term ? $term : null;
 }

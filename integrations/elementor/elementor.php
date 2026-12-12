@@ -15,12 +15,25 @@ defined( 'ABSPATH' ) || exit;
  * --------------------------------------------------------------------- */
 
 /**
+ * What the visitor's page is about (a term, a post type, a post), read from
+ * the main request. Not get_queried_object(): while Elementor renders a
+ * template it can swap the global query for one about the template itself
+ * (Elementor's switch_to_post / switch_to_query), so get_queried_object()
+ * there no longer means the page being viewed. $wp_the_query is never
+ * swapped.
+ */
+function nfo_sermons_page_object() {
+	global $wp_the_query;
+	return $wp_the_query instanceof WP_Query ? $wp_the_query->get_queried_object() : get_queried_object();
+}
+
+/**
  * On a church/speaker/series/etc. archive, a tax_query clause for that
  * term, so featured/main queries stay inside it and one template works on
  * every archive. Null elsewhere.
  */
 function nfo_sermons_elementor_archive_clause() {
-	$term = get_queried_object();
+	$term = nfo_sermons_page_object();
 	if ( $term instanceof WP_Term && array_key_exists( $term->taxonomy, nfo_sermons_taxonomy_definitions() ) ) {
 		return array( 'taxonomy' => $term->taxonomy, 'terms' => (int) $term->term_id, 'include_children' => false );
 	}
