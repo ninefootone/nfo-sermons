@@ -90,6 +90,7 @@ function nfo_sermons_featured_ids() {
 	if ( $clause ) {
 		$args['tax_query'] = array( $clause );
 	}
+	$args = nfo_sermons_filter_query_args( $args ); // The visitor's filter choices.
 	// Elementor can still change a query run while its widget is rendering
 	// (it gave this lookup 6 posts instead of 1), so trim to the count.
 	$ids     = array_slice( array_map( 'intval', ( new WP_Query( $args ) )->posts ), 0, $count );
@@ -129,6 +130,7 @@ add_action(
 		$query->set( 'paged', 1 );
 		$query->set( 'offset', 0 );
 		nfo_sermons_elementor_scope_to_archive( $query );
+		nfo_sermons_filter_apply( $query );
 	}
 );
 
@@ -145,6 +147,7 @@ add_action(
 		}
 		$query->set( 'post_type', NFO_SERMON_POST_TYPE );
 		nfo_sermons_elementor_scope_to_archive( $query );
+		nfo_sermons_filter_apply( $query );
 		$exclude = nfo_sermons_featured_ids();
 		if ( $exclude ) {
 			$query->set( 'post__not_in', array_merge( (array) $query->get( 'post__not_in' ), $exclude ) );

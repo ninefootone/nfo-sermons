@@ -50,7 +50,8 @@ class NFO_Sermons_Selftest_Command {
 
 		$front = array( 'Sermon listing' => get_post_type_archive_link( NFO_SERMON_POST_TYPE ) );
 		if ( $front['Sermon listing'] ) {
-			$front['Listing page 2'] = trailingslashit( $front['Sermon listing'] ) . 'page/2/';
+			$front['Listing page 2']   = trailingslashit( $front['Sermon listing'] ) . 'page/2/';
+			$front['Filtered listing'] = add_query_arg( array( 'q' => 'the', 'book' => 'genesis' ), $front['Sermon listing'] );
 		}
 		if ( $sermon ) {
 			$front['Single sermon'] = get_permalink( $sermon );
@@ -87,6 +88,14 @@ class NFO_Sermons_Selftest_Command {
 				$rows[]  = array( 'page' => $label, 'result' => $problem ? 'FAIL: ' . $problem : 'ok', 'url' => $url );
 			}
 		}
+
+		// The filter's search SQL, run directly so a database error shows.
+		global $wpdb;
+		$wpdb->last_error = '';
+		$found            = new WP_Query( array( 'post_type' => NFO_SERMON_POST_TYPE, 'nfo_search' => 'the a', 'posts_per_page' => 5, 'fields' => 'ids' ) );
+		$sql_problem      = $wpdb->last_error;
+		$failed          += $sql_problem ? 1 : 0;
+		$rows[]           = array( 'page' => 'Filter search query', 'result' => $sql_problem ? 'FAIL: ' . $sql_problem : 'ok (' . (int) $found->found_posts . ' matches)', 'url' => '' );
 
 		WP_CLI\Utils\format_items( 'table', $rows, array( 'page', 'result', 'url' ) );
 
