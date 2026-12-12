@@ -162,6 +162,20 @@ function nfo_sermons_filter_search_where( $where, WP_Query $query ) {
 }
 add_filter( 'posts_where', 'nfo_sermons_filter_search_where', 10, 2 );
 
+/**
+ * body class "nfo-filtered" while any filter is on, e.g. to hide a
+ * "Latest talk" block: .nfo-filtered .my-featured { display: none; }
+ */
+add_filter(
+	'body_class',
+	static function ( $classes ) {
+		if ( nfo_sermons_filter_active() ) {
+			$classes[] = 'nfo-filtered';
+		}
+		return $classes;
+	}
+);
+
 /* ------------------------------------------------------------------------
  * Noindex filtered pages
  * --------------------------------------------------------------------- */
@@ -311,13 +325,22 @@ function nfo_sermons_filter_options( $taxonomy, ?WP_Term $context_term ) {
  *   labels  1 (default) shows a label above each field; 0 hides them
  *           (still read by screen readers)
  *   button  text of the Filter button (default "Filter")
+ *   reset   text of the link that clears every choice (default "Reset");
+ *           shown only while something is filtered
+ *   toggle  collapse the form behind a button on smaller screens:
+ *           "yes" (below 1025px, Elementor's tablet size) or a width in
+ *           pixels, e.g. toggle="768". Default: off.
+ *   toggle_label  the button's text (default "Filter talks")
  */
 function nfo_sermons_filter_shortcode( $atts ) {
 	$atts = shortcode_atts(
 		array(
-			'fields' => 'church,series,speaker,book,search',
-			'labels' => '1',
-			'button' => __( 'Filter', 'nfo-sermons' ),
+			'fields'       => 'church,series,speaker,book,search',
+			'labels'       => '1',
+			'button'       => __( 'Filter', 'nfo-sermons' ),
+			'reset'        => __( 'Reset', 'nfo-sermons' ),
+			'toggle'       => '',
+			'toggle_label' => __( 'Filter talks', 'nfo-sermons' ),
 		),
 		$atts,
 		'nfo_sermon_filter'
@@ -351,9 +374,30 @@ function nfo_sermons_filter_shortcode( $atts ) {
 			. ':where(.nfo-filter-search){flex:2 1 240px}'
 			. ':where(.nfo-filter select,.nfo-filter input[type=search]){width:100%;max-width:100%;box-sizing:border-box}'
 			. ':where(.nfo-filter-actions){display:flex;gap:12px;align-items:center}'
+			. '.nfo-filter-toggle{display:none}'
 			. '.nfo-filter .screen-reader-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}</style>';
 	}
-	echo '<form class="nfo-filter" method="get" action="' . esc_url( $context['url'] ) . '" role="search">';
+	$toggle = strtolower( trim( (string) $atts['toggle'] ) );
+	$below  = 'yes' === $toggle || '1' === $toggle ? 1025 : (int) $toggle;
+	if ( $below > 0 ) {
+		// Collapsed below the width; opened by the button. Starts open while
+		// a filter is on, so visitors can see what's applied.
+		$wrap_id = $prefix . 'wrap';
+		$form_id = $prefix . 'form';
+		printf(
+			'<style>@media (max-width:%1$dpx){#%2$s .nfo-filter-toggle{display:inline-flex}#%2$s:not(.is-open) .nfo-filter{display:none}}</style>',
+			(int) $below - 1,
+			esc_attr( $wrap_id )
+		);
+		echo '<div class="nfo-filter-wrap' . ( $values ? ' is-open' : '' ) . '" id="' . esc_attr( $wrap_id ) . '">';
+		echo '<button type="button" class="nfo-filter-toggle" aria-controls="' . esc_attr( $form_id ) . '" aria-expanded="' . ( $values ? 'true' : 'false' ) . '">';
+		echo '<span class="nfo-filter-toggle-label">' . esc_html( $atts['toggle_label'] ) . '</span>';
+		if ( $values ) {
+			echo ' <span class="nfo-filter-count">(' . (int) count( $values ) . ')</span>';
+		}
+		echo '</button>';
+	}
+	echo '<form class="nfo-filter" method="get" action="' . esc_url( $context['url'] ) . '" role="search"' . ( $below > 0 ? ' id="' . esc_attr( $form_id ) . '"' : '' ) . '>';
 
 	foreach ( array_map( 'trim', explode( ',', strtolower( (string) $atts['fields'] ) ) ) as $field ) {
 		$param = $aliases[ $field ] ?? '';
@@ -401,9 +445,12 @@ function nfo_sermons_filter_shortcode( $atts ) {
 	echo '<div class="nfo-filter-actions">';
 	echo '<button type="submit" class="nfo-filter-submit">' . esc_html( $atts['button'] ) . '</button>';
 	if ( $values ) {
-		echo ' <a class="nfo-filter-clear" href="' . esc_url( $context['url'] ) . '">' . esc_html__( 'Clear', 'nfo-sermons' ) . '</a>';
+		echo ' <a class="nfo-filter-clear nfo-filter-reset" href="' . esc_url( $context['url'] ) . '">' . esc_html( $atts['reset'] ) . '</a>';
 	}
 	echo '</div></form>';
+	if ( $below > 0 ) {
+		echo '</div>';
+	}
 
 	return ob_get_clean();
 }

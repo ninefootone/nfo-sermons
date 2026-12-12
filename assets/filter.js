@@ -28,3 +28,18 @@
 		} );
 	} );
 } )();
+
+/* "Filter talks" button on smaller screens. */
+( function () {
+	'use strict';
+	document.querySelectorAll( '.nfo-filter-wrap' ).forEach( function ( wrap ) {
+		var button = wrap.querySelector( '.nfo-filter-toggle' );
+		if ( ! button ) {
+			return;
+		}
+		button.addEventListener( 'click', function () {
+			var open = wrap.classList.toggle( 'is-open' );
+			button.setAttribute( 'aria-expanded', open ? 'true' : 'false' );
+		} );
+	} );
+} )();
