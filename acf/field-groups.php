@@ -53,7 +53,10 @@ function nfo_sermons_register_acf_groups() {
 	// Term fields. Series → churches is not here: it is stored one row per
 	// church, which an ACF field can't do; it comes with the church rules.
 	$term_groups = array(
-		'series'      => array( 'nfo_series_image' => array( 'type' => 'image' ) ),
+		'series'      => array(
+			'nfo_series_image'       => array( 'type' => 'image', 'instructions' => __( 'The series graphic, usually with the title on it.', 'nfo-sermons' ) ),
+			'nfo_series_image_plain' => array( 'type' => 'image', 'instructions' => __( 'Optional. The same artwork without text, for use as a background.', 'nfo-sermons' ) ),
+		),
 		'nfo_speaker' => array( 'nfo_speaker_photo' => array( 'type' => 'image' ), 'nfo_speaker_role' => array() ),
 		'nfo_church'  => array( 'nfo_church_archived' => array( 'instructions' => __( 'Hides this church from the sermon edit screen and front-end filters. Its sermons and church page stay.', 'nfo-sermons' ) ) ),
 		'nfo_service' => array( 'nfo_service_time' => array( 'instructions' => __( 'Used as the sermon time when a sermon has none.', 'nfo-sermons' ) ) ),

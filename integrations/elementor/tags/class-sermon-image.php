@@ -37,8 +37,10 @@ class NFO_Sermons_Tag_Sermon_Image extends Data_Tag {
 				'options' => array(
 					'artwork'       => __( 'Sermon artwork, else series image', 'nfo-sermons' ),
 					'series'        => __( 'Series image', 'nfo-sermons' ),
+					'series_plain'  => __( 'Series background (no text)', 'nfo-sermons' ),
 					'speaker'       => __( 'Main speaker photo', 'nfo-sermons' ),
 					'current_term'  => __( 'This series / speaker (archive or term loop)', 'nfo-sermons' ),
+					'current_term_plain' => __( 'This series: background (no text)', 'nfo-sermons' ),
 				),
 				'default' => 'artwork',
 			)
@@ -52,9 +54,14 @@ class NFO_Sermons_Tag_Sermon_Image extends Data_Tag {
 		);
 	}
 
-	private function term_image( $term ) {
+	private function term_image( $term, $plain = false ) {
 		if ( ! $term instanceof WP_Term ) {
 			return 0;
+		}
+		if ( $plain ) {
+			// No fallback to the titled graphic: as a background it would
+			// show the title twice. Use the tag's Fallback instead.
+			return 'series' === $term->taxonomy ? (int) get_term_meta( $term->term_id, 'nfo_series_image_plain', true ) : 0;
 		}
 		$key = 'nfo_speaker' === $term->taxonomy ? 'nfo_speaker_photo' : 'nfo_series_image';
 		return (int) get_term_meta( $term->term_id, $key, true );
@@ -65,8 +72,8 @@ class NFO_Sermons_Tag_Sermon_Image extends Data_Tag {
 		$source  = (string) $this->get_settings( 'source' );
 		$id      = 0;
 
-		if ( 'current_term' === $source ) {
-			$id = $this->term_image( nfo_sermons_el_current_term() );
+		if ( 'current_term' === $source || 'current_term_plain' === $source ) {
+			$id = $this->term_image( nfo_sermons_el_current_term(), 'current_term_plain' === $source );
 		} elseif ( $post_id ) {
 			if ( 'artwork' === $source ) {
 				$id = (int) get_post_thumbnail_id( $post_id );
@@ -74,6 +81,10 @@ class NFO_Sermons_Tag_Sermon_Image extends Data_Tag {
 			if ( ! $id && in_array( $source, array( 'artwork', 'series' ), true ) ) {
 				$series = nfo_sermons_el_terms( $post_id, 'series' );
 				$id     = $series ? $this->term_image( $series[0] ) : 0;
+			}
+			if ( 'series_plain' === $source ) {
+				$series = nfo_sermons_el_terms( $post_id, 'series' );
+				$id     = $series ? $this->term_image( $series[0], true ) : 0;
 			}
 			if ( 'speaker' === $source ) {
 				$speakers = nfo_sermons_el_terms( $post_id, 'nfo_speaker' );
