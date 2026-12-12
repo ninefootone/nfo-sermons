@@ -122,7 +122,7 @@ foreach ( $calls as $call ) {
 		continue;
 	}
 	// Strings that are names of options, nonces or filters, not callbacks.
-	$not_callbacks = array( 'nfo_sermons_settings', 'nfo_sermons_flush_rewrites', 'nfo_sermons_pickers', 'nfo_sermons_elementor_current_term', 'nfo_sermons_deleted_terms', 'nfo_sermons_filter_version' );
+	$not_callbacks = array( 'nfo_sermons_settings', 'nfo_sermons_flush_rewrites', 'nfo_sermons_pickers', 'nfo_sermons_elementor_current_term', 'nfo_sermons_deleted_terms', 'nfo_sermons_filter_version', 'nfo_sermons_tidy_term_screens' );
 	if ( $is_string && in_array( strtolower( $name ), $not_callbacks, true ) ) {
 		continue;
 	}

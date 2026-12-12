@@ -239,7 +239,7 @@ add_action(
 		if ( ! nfo_sermons_church_picker_enabled() ) {
 			return;
 		}
-		echo '<div class="form-field"><label>' . esc_html__( 'Churches', 'nfo-sermons' ) . '</label>';
+		echo '<div class="form-field nfo-term-field"><label>' . esc_html__( 'Churches', 'nfo-sermons' ) . '</label>';
 		nfo_sermons_series_church_checkboxes( array() );
 		echo '</div>';
 	}
@@ -251,7 +251,7 @@ add_action(
 		if ( ! nfo_sermons_church_picker_enabled() ) {
 			return;
 		}
-		echo '<tr class="form-field"><th scope="row">' . esc_html__( 'Churches', 'nfo-sermons' ) . '</th><td>';
+		echo '<tr class="form-field nfo-term-field"><th scope="row">' . esc_html__( 'Churches', 'nfo-sermons' ) . '</th><td>';
 		nfo_sermons_series_church_checkboxes( nfo_sermons_series_churches( $term->term_id ) );
 		echo '</td></tr>';
 	}
