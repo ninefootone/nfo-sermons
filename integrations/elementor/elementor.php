@@ -113,6 +113,27 @@ add_action(
 );
 
 /**
+ * Does the featured block show on this page (Settings → "Featured block
+ * shows on")? Where it doesn't, nfo_main must not leave those sermons out,
+ * or they would be on neither list. Uses the page captured on 'wp', before
+ * Elementor renders.
+ */
+function nfo_sermons_featured_shows_here() {
+	$where = (string) nfo_sermons_setting( 'featured_pages' );
+	if ( 'all' === $where || '' === $where ) {
+		return true;
+	}
+	$context = nfo_sermons_filter_context();
+	if ( ! $context['listing'] ) {
+		return true; // An ordinary page with these loops: treat as main.
+	}
+	if ( ! $context['term'] ) {
+		return true; // The main listing.
+	}
+	return 'main_church' === $where && 'nfo_church' === $context['term']->taxonomy;
+}
+
+/**
  * nfo_featured: the latest N sermons (N = Settings → Featured sermons).
  */
 add_action(
@@ -151,7 +172,7 @@ add_action(
 		nfo_sermons_filter_apply( $query );
 		// While filtering, show every match: the featured block is usually
 		// hidden then, and the latest sermon may be one of the matches.
-		$exclude = nfo_sermons_filter_active() ? array() : nfo_sermons_featured_ids();
+		$exclude = nfo_sermons_filter_active() || ! nfo_sermons_featured_shows_here() ? array() : nfo_sermons_featured_ids();
 		if ( $exclude ) {
 			$query->set( 'post__not_in', array_merge( (array) $query->get( 'post__not_in' ), $exclude ) );
 		}

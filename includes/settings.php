@@ -30,6 +30,7 @@ function nfo_sermons_setting_defaults() {
 		'series_order'       => 'ASC',  // Oldest first inside a series.
 		'same_day_order'     => 'ASC',  // Earliest first on the same day.
 		'featured_count'     => '1',    // Elementor query nfo_featured.
+		'featured_pages'     => 'all',  // Where a featured block shows: all | main_church | main.
 		// Default download labels.
 		'download_1_label'   => __( 'Sermon notes', 'nfo-sermons' ),
 		'download_2_label'   => __( 'Service sheet', 'nfo-sermons' ),
@@ -54,7 +55,7 @@ function nfo_sermons_setting( $key ) {
 
 /**
  * The settings, written out the same way for the page and for sanitising.
- * type: slug | path | bool | order | int | text | textarea | image
+ * type: slug | path | bool | order | choice | int | text | textarea | image
  */
 function nfo_sermons_setting_fields() {
 	return array(
@@ -89,6 +90,7 @@ function nfo_sermons_setting_fields() {
 				'series_order'   => array( 'order', __( 'Inside a series', 'nfo-sermons' ), '', array( 'ASC' => __( 'Oldest first', 'nfo-sermons' ), 'DESC' => __( 'Newest first', 'nfo-sermons' ) ) ),
 				'same_day_order' => array( 'order', __( 'Sermons on the same day', 'nfo-sermons' ), __( 'Uses each sermon\'s time, or its service\'s usual time, so it works for any number of services in a day.', 'nfo-sermons' ), array( 'ASC' => __( 'Earliest first (e.g. morning, afternoon, evening)', 'nfo-sermons' ), 'DESC' => __( 'Latest first (e.g. evening, afternoon, morning)', 'nfo-sermons' ) ) ),
 				'featured_count' => array( 'int', __( 'Featured sermons', 'nfo-sermons' ), __( 'How many of the latest sermons the Elementor "nfo_featured" query shows. "nfo_main" leaves them out (except while filtering).', 'nfo-sermons' ) ),
+				'featured_pages' => array( 'choice', __( 'Featured block shows on', 'nfo-sermons' ), __( '"nfo_main" only leaves out the featured sermons on these pages, so nothing goes missing where the featured block is hidden. Hide the block on the other pages with the matching class: nfo-main-and-church-only or nfo-main-only.', 'nfo-sermons' ), array( 'all' => __( 'Every sermon page', 'nfo-sermons' ), 'main_church' => __( 'Main listing and church pages', 'nfo-sermons' ), 'main' => __( 'Main listing only', 'nfo-sermons' ) ) ),
 			),
 		),
 		'downloads' => array(
@@ -151,6 +153,9 @@ function nfo_sermons_sanitize_settings( $input ) {
 					break;
 				case 'order':
 					$value = 'DESC' === $value ? 'DESC' : 'ASC';
+					break;
+				case 'choice':
+					$value = array_key_exists( (string) $value, $def[3] ) ? (string) $value : $defaults[ $key ];
 					break;
 				case 'int':
 					$value = (string) min( 20, max( 0, (int) $value ) );
@@ -302,7 +307,7 @@ function nfo_sermons_settings_page() {
 								<?php elseif ( 'bool' === $type ) : ?>
 									<input type="hidden" name="<?php echo esc_attr( $field ); ?>" value="0">
 									<input type="checkbox" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $field ); ?>" value="1" <?php checked( $value, '1' ); ?>>
-								<?php elseif ( 'order' === $type ) : ?>
+								<?php elseif ( 'order' === $type || 'choice' === $type ) : ?>
 									<select id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $field ); ?>">
 										<?php foreach ( $def[3] as $opt => $label ) : ?>
 											<option value="<?php echo esc_attr( $opt ); ?>" <?php selected( $value, $opt ); ?>><?php echo esc_html( $label ); ?></option>
