@@ -18,6 +18,10 @@ body.nfo-filtered .nfo-hide-when-filtered {
 }
 
 /* Filter: what makes it work, whatever the theme. */
+/* The heading: themes give h2-h6 big margins and line-heights, which made
+   the open/close button sit oddly. To change these, use the same two
+   classes: .nfo-filter-wrap .nfo-filter-heading { margin-bottom: 24px; } */
+.nfo-filter-wrap .nfo-filter-heading { margin: 0 0 16px; padding: 0; line-height: 1.2; }
 .nfo-filter .screen-reader-text {
 	position: absolute; width: 1px; height: 1px; overflow: hidden;
 	clip: rect(0 0 0 0); white-space: nowrap;
