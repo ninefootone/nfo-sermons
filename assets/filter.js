@@ -4,6 +4,7 @@
 ( function () {
 	'use strict';
 	document.querySelectorAll( 'form.nfo-filter' ).forEach( function ( form ) {
+		form.classList.add( 'nfo-filter-js' ); // Hides the Filter button (see show_button).
 		form.addEventListener( 'submit', function () {
 			form.querySelectorAll( 'select, input' ).forEach( function ( field ) {
 				if ( field.name && field.value.trim() === '' ) {
@@ -29,17 +30,35 @@
 	} );
 } )();
 
-/* "Filter talks" button on smaller screens. */
+/* Heading as an open/close button on smaller screens. */
 ( function () {
 	'use strict';
-	document.querySelectorAll( '.nfo-filter-wrap' ).forEach( function ( wrap ) {
+	document.querySelectorAll( '.nfo-filter-wrap[data-below]' ).forEach( function ( wrap ) {
 		var button = wrap.querySelector( '.nfo-filter-toggle' );
-		if ( ! button ) {
+		if ( ! button || ! window.matchMedia ) {
 			return;
 		}
+		var small = window.matchMedia( '(max-width: ' + ( parseInt( wrap.dataset.below, 10 ) - 1 ) + 'px)' );
+		function update() {
+			// On larger screens it's just a heading: not focusable, no state.
+			if ( small.matches ) {
+				button.removeAttribute( 'tabindex' );
+				button.setAttribute( 'aria-expanded', wrap.classList.contains( 'is-open' ) ? 'true' : 'false' );
+			} else {
+				button.setAttribute( 'tabindex', '-1' );
+				button.removeAttribute( 'aria-expanded' );
+			}
+		}
 		button.addEventListener( 'click', function () {
-			var open = wrap.classList.toggle( 'is-open' );
-			button.setAttribute( 'aria-expanded', open ? 'true' : 'false' );
+			if ( ! small.matches ) {
+				return;
+			}
+			wrap.classList.toggle( 'is-open' );
+			update();
 		} );
+		if ( small.addEventListener ) {
+			small.addEventListener( 'change', update );
+		}
+		update();
 	} );
 } )();

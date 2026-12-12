@@ -330,7 +330,15 @@ function nfo_sermons_filter_options( $taxonomy, ?WP_Term $context_term ) {
  *   toggle  collapse the form behind a button on smaller screens:
  *           "yes" (below 1025px, Elementor's tablet size) or a width in
  *           pixels, e.g. toggle="768". Default: off.
- *   toggle_label  the button's text (default "Filter talks")
+ *   heading  a heading above the form, e.g. heading="Search". With toggle,
+ *           on smaller screens it becomes the button that opens the form,
+ *           with an arrow beside it.
+ *   heading_tag  h2-h6, p or div (default h3)
+ *   toggle_label  the small-screen button's text when there is no heading
+ *           (default "Filter talks"; not shown on larger screens)
+ *   show_button  "yes" keeps the Filter button. By default it is hidden
+ *           when JavaScript runs, because dropdowns apply at once and
+ *           search applies on Enter; without JavaScript it always shows.
  */
 function nfo_sermons_filter_shortcode( $atts ) {
 	$atts = shortcode_atts(
@@ -341,6 +349,9 @@ function nfo_sermons_filter_shortcode( $atts ) {
 			'reset'        => __( 'Reset', 'nfo-sermons' ),
 			'toggle'       => '',
 			'toggle_label' => __( 'Filter talks', 'nfo-sermons' ),
+			'heading'      => '',
+			'heading_tag'  => 'h3',
+			'show_button'  => '',
 		),
 		$atts,
 		'nfo_sermon_filter'
@@ -374,30 +385,55 @@ function nfo_sermons_filter_shortcode( $atts ) {
 			. ':where(.nfo-filter-search){flex:2 1 240px}'
 			. ':where(.nfo-filter select,.nfo-filter input[type=search]){width:100%;max-width:100%;box-sizing:border-box}'
 			. ':where(.nfo-filter-actions){display:flex;gap:12px;align-items:center}'
-			. '.nfo-filter-toggle{display:none}'
+			. '.nfo-filter-toggle{all:unset;display:inline-flex;align-items:center;gap:.5em;font:inherit;color:inherit;cursor:default}'
+			. '.nfo-filter-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}'
+			. '.nfo-filter-arrow{display:none;width:.45em;height:.45em;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-25%) rotate(45deg);transition:transform .2s}'
+			. '.is-open .nfo-filter-arrow{transform:translateY(25%) rotate(-135deg)}'
+			. '.nfo-filter-count{display:none}'
+			. '.nfo-filter-heading-small-only .nfo-filter-heading{display:none}'
+			. '.nfo-filter-js:not(.nfo-filter-keep-button) .nfo-filter-submit{display:none}'
 			. '.nfo-filter .screen-reader-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}</style>';
 	}
-	$toggle = strtolower( trim( (string) $atts['toggle'] ) );
-	$below  = 'yes' === $toggle || '1' === $toggle ? 1025 : (int) $toggle;
+	$toggle  = strtolower( trim( (string) $atts['toggle'] ) );
+	$below   = 'yes' === $toggle || '1' === $toggle ? 1025 : (int) $toggle;
+	$heading = trim( (string) $atts['heading'] );
+	$tag     = in_array( strtolower( (string) $atts['heading_tag'] ), array( 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'div' ), true ) ? strtolower( (string) $atts['heading_tag'] ) : 'h3';
+	$wrap_id = $prefix . 'wrap';
+	$form_id = $prefix . 'form';
+
 	if ( $below > 0 ) {
-		// Collapsed below the width; opened by the button. Starts open while
-		// a filter is on, so visitors can see what's applied.
-		$wrap_id = $prefix . 'wrap';
-		$form_id = $prefix . 'form';
+		// Below the width the heading becomes a button with an arrow and
+		// the form is collapsed. It starts open while a filter is on, so
+		// visitors can see what's applied.
 		printf(
-			'<style>@media (max-width:%1$dpx){#%2$s .nfo-filter-toggle{display:inline-flex}#%2$s:not(.is-open) .nfo-filter{display:none}}</style>',
+			'<style>@media (max-width:%1$dpx){'
+			. '#%2$s .nfo-filter-heading{display:block}'
+			. '#%2$s .nfo-filter-toggle{cursor:pointer}'
+			. '#%2$s .nfo-filter-arrow,#%2$s .nfo-filter-count{display:inline-block}'
+			. '#%2$s:not(.is-open) .nfo-filter{display:none}'
+			. '}</style>',
 			(int) $below - 1,
 			esc_attr( $wrap_id )
 		);
-		echo '<div class="nfo-filter-wrap' . ( $values ? ' is-open' : '' ) . '" id="' . esc_attr( $wrap_id ) . '">';
-		echo '<button type="button" class="nfo-filter-toggle" aria-controls="' . esc_attr( $form_id ) . '" aria-expanded="' . ( $values ? 'true' : 'false' ) . '">';
-		echo '<span class="nfo-filter-toggle-label">' . esc_html( $atts['toggle_label'] ) . '</span>';
-		if ( $values ) {
-			echo ' <span class="nfo-filter-count">(' . (int) count( $values ) . ')</span>';
-		}
-		echo '</button>';
 	}
-	echo '<form class="nfo-filter" method="get" action="' . esc_url( $context['url'] ) . '" role="search"' . ( $below > 0 ? ' id="' . esc_attr( $form_id ) . '"' : '' ) . '>';
+	if ( $below > 0 || '' !== $heading ) {
+		$classes = 'nfo-filter-wrap' . ( $values ? ' is-open' : '' ) . ( $below > 0 && '' === $heading ? ' nfo-filter-heading-small-only' : '' );
+		echo '<div class="' . esc_attr( $classes ) . '" id="' . esc_attr( $wrap_id ) . '"' . ( $below > 0 ? ' data-below="' . (int) $below . '"' : '' ) . '>';
+		echo '<' . $tag . ' class="nfo-filter-heading">'; // phpcs:ignore WordPress.Security.EscapeOutput -- whitelisted tag.
+		if ( $below > 0 ) {
+			echo '<button type="button" class="nfo-filter-toggle" aria-controls="' . esc_attr( $form_id ) . '" aria-expanded="' . ( $values ? 'true' : 'false' ) . '">';
+			echo '<span class="nfo-filter-toggle-label">' . esc_html( '' !== $heading ? $heading : $atts['toggle_label'] ) . '</span>';
+			if ( $values ) {
+				echo '<span class="nfo-filter-count">(' . (int) count( $values ) . ')</span>';
+			}
+			echo '<span class="nfo-filter-arrow" aria-hidden="true"></span></button>';
+		} else {
+			echo esc_html( $heading );
+		}
+		echo '</' . $tag . '>'; // phpcs:ignore WordPress.Security.EscapeOutput -- whitelisted tag.
+	}
+	$form_class = 'nfo-filter' . ( in_array( strtolower( (string) $atts['show_button'] ), array( 'yes', '1' ), true ) ? ' nfo-filter-keep-button' : '' );
+	echo '<form class="' . esc_attr( $form_class ) . '" method="get" action="' . esc_url( $context['url'] ) . '" role="search" id="' . esc_attr( $form_id ) . '">';
 
 	foreach ( array_map( 'trim', explode( ',', strtolower( (string) $atts['fields'] ) ) ) as $field ) {
 		$param = $aliases[ $field ] ?? '';
@@ -448,7 +484,7 @@ function nfo_sermons_filter_shortcode( $atts ) {
 		echo ' <a class="nfo-filter-clear nfo-filter-reset" href="' . esc_url( $context['url'] ) . '">' . esc_html( $atts['reset'] ) . '</a>';
 	}
 	echo '</div></form>';
-	if ( $below > 0 ) {
+	if ( $below > 0 || '' !== $heading ) {
 		echo '</div>';
 	}
 
