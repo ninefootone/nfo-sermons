@@ -49,3 +49,12 @@ body.nfo-filtered .nfo-hide-when-filtered {
 .nfo-filter-heading-small-only .nfo-filter-heading { display: none; }
 .nfo-filter-js:not(.nfo-filter-keep-button) .nfo-filter-submit { display: none; }
 .nfo-filter-js:not(.nfo-filter-keep-button) .nfo-filter-actions:not(:has(.nfo-filter-reset)) { display: none; }
+
+/* [nfo_sermon_downloads]: a plain list; the arrow takes the link colour. */
+.nfo-downloads { list-style: none; margin: 0; padding: 0; }
+.nfo-downloads-icons .nfo-download a { display: inline-flex; align-items: center; gap: .5em; }
+.nfo-downloads-icons .nfo-download a::before {
+	content: ""; flex: none; width: 1em; height: 1em; background: currentColor;
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 5h2v6.2l2.3-2.3 1.4 1.4L12 17l-4.7-4.7 1.4-1.4 2.3 2.3V7z'/%3E%3C/svg%3E") center / contain no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 5h2v6.2l2.3-2.3 1.4 1.4L12 17l-4.7-4.7 1.4-1.4 2.3 2.3V7z'/%3E%3C/svg%3E") center / contain no-repeat;
+}

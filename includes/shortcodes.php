@@ -88,3 +88,77 @@ function nfo_sermons_audio_responsive_css() {
 	);
 }
 add_shortcode( 'nfo_sermon_audio', 'nfo_sermons_audio_shortcode' );
+
+/**
+ * URL of a download slot (1-4): the uploaded file, else the URL field.
+ */
+function nfo_sermons_download_url( $post_id, $i ) {
+	$attachment = (int) get_post_meta( $post_id, "nfo_sermon_download_{$i}_id", true );
+	$url        = $attachment ? wp_get_attachment_url( $attachment ) : '';
+	return $url ? $url : (string) get_post_meta( $post_id, "nfo_sermon_download_{$i}_url", true );
+}
+
+/**
+ * [nfo_sermon_downloads] — a list of the sermon's files, only the ones it
+ * actually has, so a loop item never shows empty links.
+ *
+ * Attributes:
+ *   show         which, in order (default "audio,audio_extra,downloads"):
+ *                  audio        the main audio file
+ *                  audio_extra  extra audio files 2-4
+ *                  downloads    downloads 1-4
+ *   audio_label  text for the main audio link (default "Download")
+ *   icon         yes (default) | no: a download arrow before each link
+ *   id           a sermon ID, if not the current one
+ *
+ * Markup: ul.nfo-downloads > li.nfo-download.nfo-download-{audio|audio-2|download-1…} > a
+ */
+function nfo_sermons_downloads_shortcode( $atts ) {
+	$atts = shortcode_atts(
+		array(
+			'show'        => 'audio,audio_extra,downloads',
+			'audio_label' => __( 'Download', 'nfo-sermons' ),
+			'icon'        => 'yes',
+			'id'          => 0,
+		),
+		$atts,
+		'nfo_sermon_downloads'
+	);
+
+	$post_id = $atts['id'] ? (int) $atts['id'] : get_the_ID();
+	if ( ! $post_id || NFO_SERMON_POST_TYPE !== get_post_type( $post_id ) ) {
+		return '';
+	}
+
+	$items = array();
+	foreach ( array_map( 'trim', explode( ',', strtolower( (string) $atts['show'] ) ) ) as $group ) {
+		if ( 'audio' === $group ) {
+			$items[] = array( 'audio', nfo_sermons_audio_url( $post_id, 'audio' ), $atts['audio_label'] );
+		} elseif ( 'audio_extra' === $group ) {
+			for ( $i = 2; $i <= 4; $i++ ) {
+				$label   = (string) get_post_meta( $post_id, "nfo_sermon_audio_{$i}_label", true );
+				/* translators: %d: audio slot number */
+				$items[] = array( "audio-{$i}", nfo_sermons_audio_url( $post_id, "audio_{$i}" ), '' !== $label ? $label : sprintf( __( 'Audio %d', 'nfo-sermons' ), $i ) );
+			}
+		} elseif ( 'downloads' === $group ) {
+			for ( $i = 1; $i <= 4; $i++ ) {
+				$items[] = array( "download-{$i}", nfo_sermons_download_url( $post_id, $i ), nfo_sermons_download_label( $post_id, $i ) );
+			}
+		}
+	}
+	$items = array_filter( $items, static fn( $item ) => '' !== $item[1] );
+	if ( ! $items ) {
+		return ''; // Nothing to download: no empty list.
+	}
+
+	nfo_sermons_enqueue_front();
+	$icon = 'no' !== strtolower( (string) $atts['icon'] );
+	$html = '<ul class="nfo-downloads' . ( $icon ? ' nfo-downloads-icons' : '' ) . '">';
+	foreach ( $items as $item ) {
+		list( $key, $url, $label ) = $item;
+		$html .= '<li class="nfo-download nfo-download-' . esc_attr( $key ) . '"><a href="' . esc_url( $url ) . '" download>'
+			. esc_html( html_entity_decode( $label, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) . '</a></li>';
+	}
+	return $html . '</ul>';
+}
+add_shortcode( 'nfo_sermon_downloads', 'nfo_sermons_downloads_shortcode' );

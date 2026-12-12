@@ -39,6 +39,10 @@
 :where(.nfo-filter select:focus, .nfo-filter input[type=search]:focus) { outline: 2px solid var(--nfo-accent); outline-offset: 1px; }
 :where(.nfo-filter-reset) { font-size: .8em; color: var(--nfo-accent); }
 
+/* ---- Downloads list ---- */
+:where(.nfo-downloads) { display: flex; flex-direction: column; gap: 6px; }
+:where(.nfo-download a) { color: var(--nfo-accent); font-weight: 600; text-decoration: none; }
+
 /* ---- Audio player (WordPress's own, from [nfo_sermon_audio]) ----
    These can't use :where(): WordPress's player styles are specific and
    would win. They are one step more specific than WordPress's, so your own
@@ -57,6 +61,8 @@
 /* Volume and the hover time bubble: left out (devices have volume
    buttons; the bubble is empty until the audio has loaded). */
 .nfo-sermon-audio .mejs-controls .mejs-volume-button,
-.nfo-sermon-audio .mejs-controls .mejs-horizontal-volume-slider,
-.nfo-sermon-audio .mejs-controls .mejs-time-float { display: none; }
+.nfo-sermon-audio .mejs-controls .mejs-horizontal-volume-slider { display: none; }
+/* The player shows the bubble with an inline style on hover, so only
+   !important can keep it hidden. */
+.nfo-sermon-audio .mejs-controls .mejs-time-float { display: none !important; }
 /* Icon colour: added by the plugin with the right address for this site. */
