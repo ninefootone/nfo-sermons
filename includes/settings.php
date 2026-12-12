@@ -25,6 +25,7 @@ function nfo_sermons_setting_defaults() {
 		'multi_church'       => '1',
 		'service_enabled'    => '1',
 		'show_audio_url'     => '0',
+		'base_styles'        => '1',
 		// Order.
 		'series_order'       => 'ASC',  // Oldest first inside a series.
 		'same_day_order'     => 'ASC',  // Earliest first on the same day.
@@ -78,6 +79,7 @@ function nfo_sermons_setting_fields() {
 				'multi_church'    => array( 'bool', __( 'More than one church', 'nfo-sermons' ), __( 'Off hides Churches everywhere in the admin. Existing church tags are kept.', 'nfo-sermons' ) ),
 				'service_enabled' => array( 'bool', __( 'Services', 'nfo-sermons' ), __( 'Morning, Evening, Midweek… Off hides Services. Existing service tags are kept.', 'nfo-sermons' ) ),
 				'show_audio_url'  => array( 'bool', __( 'Audio URL field', 'nfo-sermons' ), __( 'Show a field for audio hosted elsewhere, as well as the upload.', 'nfo-sermons' ) ),
+				'base_styles'     => array( 'bool', __( 'Base styles', 'nfo-sermons' ), __( 'A plain starting look for the filter and audio player, in your Elementor primary colour. Your own CSS still wins. Off: no look at all, only what is needed to work.', 'nfo-sermons' ) ),
 			),
 		),
 		'order'     => array(
@@ -86,7 +88,7 @@ function nfo_sermons_setting_fields() {
 			'fields' => array(
 				'series_order'   => array( 'order', __( 'Inside a series', 'nfo-sermons' ), '', array( 'ASC' => __( 'Oldest first', 'nfo-sermons' ), 'DESC' => __( 'Newest first', 'nfo-sermons' ) ) ),
 				'same_day_order' => array( 'order', __( 'Sermons on the same day', 'nfo-sermons' ), __( 'Uses each sermon\'s time, or its service\'s usual time, so it works for any number of services in a day.', 'nfo-sermons' ), array( 'ASC' => __( 'Earliest first (e.g. morning, afternoon, evening)', 'nfo-sermons' ), 'DESC' => __( 'Latest first (e.g. evening, afternoon, morning)', 'nfo-sermons' ) ) ),
-				'featured_count' => array( 'int', __( 'Featured sermons', 'nfo-sermons' ), __( 'How many of the latest sermons the Elementor "nfo_featured" query shows. "nfo_main" leaves them out on page 1.', 'nfo-sermons' ) ),
+				'featured_count' => array( 'int', __( 'Featured sermons', 'nfo-sermons' ), __( 'How many of the latest sermons the Elementor "nfo_featured" query shows. "nfo_main" leaves them out (except while filtering).', 'nfo-sermons' ) ),
 			),
 		),
 		'downloads' => array(

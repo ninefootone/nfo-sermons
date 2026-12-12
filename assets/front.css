@@ -1,0 +1,47 @@
+/*
+ * NFO Sermons: always loaded on sermon pages. Small helpers, not a look.
+ *
+ * Page-type classes: put one on any Elementor element (Advanced → CSS
+ * Classes) to show or hide it on certain sermon pages.
+ *   nfo-main-only         only on the main sermon listing
+ *   nfo-hide-on-main      everywhere except the main listing
+ *   nfo-church-only       only on church pages
+ *   nfo-hide-on-church    everywhere except church pages
+ *   nfo-hide-when-filtered  hidden while a filter or search is applied
+ */
+body:not(.post-type-archive-nfo_sermon) .nfo-main-only,
+body.post-type-archive-nfo_sermon .nfo-hide-on-main,
+body:not(.tax-nfo_church) .nfo-church-only,
+body.tax-nfo_church .nfo-hide-on-church,
+body.nfo-filtered .nfo-hide-when-filtered {
+	display: none !important;
+}
+
+/* Filter: what makes it work, whatever the theme. */
+.nfo-filter .screen-reader-text {
+	position: absolute; width: 1px; height: 1px; overflow: hidden;
+	clip: rect(0 0 0 0); white-space: nowrap;
+}
+.nfo-filter-wrap .nfo-filter-heading .nfo-filter-toggle,
+.nfo-filter-wrap .nfo-filter-heading .nfo-filter-toggle:hover,
+.nfo-filter-wrap .nfo-filter-heading .nfo-filter-toggle:focus,
+.nfo-filter-wrap .nfo-filter-heading .nfo-filter-toggle:active {
+	/* Beat theme/Elementor kit button styles: this is a heading. */
+	display: inline-flex; align-items: center; gap: .5em;
+	margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none;
+	background: none; color: inherit; font: inherit; line-height: inherit;
+	text-transform: inherit; letter-spacing: inherit; cursor: default;
+}
+.nfo-filter-wrap .nfo-filter-heading .nfo-filter-toggle:focus-visible {
+	outline: 2px solid currentColor; outline-offset: 2px;
+}
+.nfo-filter-arrow {
+	display: none; width: .45em; height: .45em;
+	border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+	transform: translateY(-25%) rotate(45deg); transition: transform .2s;
+}
+.is-open .nfo-filter-arrow { transform: translateY(25%) rotate(-135deg); }
+.nfo-filter-count { display: none; }
+.nfo-filter-heading-small-only .nfo-filter-heading { display: none; }
+.nfo-filter-js:not(.nfo-filter-keep-button) .nfo-filter-submit { display: none; }
+.nfo-filter-js:not(.nfo-filter-keep-button) .nfo-filter-actions:not(:has(.nfo-filter-reset)) { display: none; }

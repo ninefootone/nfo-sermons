@@ -321,7 +321,7 @@ function nfo_sermons_filter_options( $taxonomy, ?WP_Term $context_term ) {
 
 /**
  * Attributes:
- *   fields  church,series,speaker,book,search (default: all; order kept)
+ *   fields  search,church,series,speaker,book (default: all, in this order)
  *   labels  1 (default) shows a label above each field; 0 hides them
  *           (still read by screen readers)
  *   button  text of the Filter button (default "Filter")
@@ -343,7 +343,7 @@ function nfo_sermons_filter_options( $taxonomy, ?WP_Term $context_term ) {
 function nfo_sermons_filter_shortcode( $atts ) {
 	$atts = shortcode_atts(
 		array(
-			'fields'       => 'church,series,speaker,book,search',
+			'fields'       => 'search,church,series,speaker,book',
 			'labels'       => '1',
 			'button'       => __( 'Filter', 'nfo-sermons' ),
 			'reset'        => __( 'Reset', 'nfo-sermons' ),
@@ -374,26 +374,10 @@ function nfo_sermons_filter_shortcode( $atts ) {
 	++$instance;
 	$prefix = 'nfo-filter-' . $instance . '-';
 
+	nfo_sermons_enqueue_front();
 	wp_enqueue_script( 'nfo-sermons-filter', plugins_url( 'assets/filter.js', NFO_SERMONS_FILE ), array(), NFO_SERMONS_VERSION, true );
 
 	ob_start();
-	if ( 1 === $instance ) {
-		// A plain base layout. :where() keeps it at zero specificity, so any
-		// Elementor or Customiser rule wins without !important.
-		echo '<style>:where(.nfo-filter){display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}'
-			. ':where(.nfo-filter-field){display:flex;flex-direction:column;gap:4px;flex:1 1 180px;min-width:0}'
-			. ':where(.nfo-filter-search){flex:2 1 240px}'
-			. ':where(.nfo-filter select,.nfo-filter input[type=search]){width:100%;max-width:100%;box-sizing:border-box}'
-			. ':where(.nfo-filter-actions){display:flex;gap:12px;align-items:center}'
-			. '.nfo-filter-toggle{all:unset;display:inline-flex;align-items:center;gap:.5em;font:inherit;color:inherit;cursor:default}'
-			. '.nfo-filter-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}'
-			. '.nfo-filter-arrow{display:none;width:.45em;height:.45em;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-25%) rotate(45deg);transition:transform .2s}'
-			. '.is-open .nfo-filter-arrow{transform:translateY(25%) rotate(-135deg)}'
-			. '.nfo-filter-count{display:none}'
-			. '.nfo-filter-heading-small-only .nfo-filter-heading{display:none}'
-			. '.nfo-filter-js:not(.nfo-filter-keep-button) .nfo-filter-submit{display:none}'
-			. '.nfo-filter .screen-reader-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}</style>';
-	}
 	$toggle  = strtolower( trim( (string) $atts['toggle'] ) );
 	$below   = 'yes' === $toggle || '1' === $toggle ? 1025 : (int) $toggle;
 	$heading = trim( (string) $atts['heading'] );

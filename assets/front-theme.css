@@ -1,0 +1,63 @@
+/*
+ * NFO Sermons: a plain starting look (Settings → Base styles).
+ *
+ * Every rule is wrapped in :where(), so it has no weight: any rule of
+ * yours, in Elementor or the Customiser, wins without !important.
+ * Colours follow Elementor's global Primary colour where there is one.
+ * Change them in one place:
+ *   :root { --nfo-accent: #406e8e; --nfo-border: #c5d3dd; --nfo-field-bg: #fff; }
+ */
+:where(:root) {
+	--nfo-accent: var(--e-global-color-primary, #406e8e);
+	--nfo-border: rgba(0, 0, 0, .18);
+	--nfo-border: color-mix(in srgb, var(--nfo-accent) 30%, transparent);
+	--nfo-field-bg: #fff;
+	--nfo-radius: 8px;
+}
+
+/* ---- Filter: search on its own line, then the dropdowns, then Reset ---- */
+:where(.nfo-filter) { display: flex; flex-wrap: wrap; gap: 12px; }
+:where(.nfo-filter-field) { display: flex; flex-direction: column; gap: 4px; flex: 1 1 180px; min-width: 0; }
+:where(.nfo-filter-search, .nfo-filter-actions) { flex-basis: 100%; }
+:where(.nfo-filter-actions) { display: flex; gap: 12px; align-items: center; }
+:where(.nfo-filter-heading) { margin: 0 0 16px; line-height: 1.2; }
+:where(.nfo-filter label) { font-size: .75em; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--nfo-accent); }
+:where(.nfo-filter select, .nfo-filter input[type=search]) {
+	box-sizing: border-box; width: 100%; max-width: 100%; height: 44px; margin: 0;
+	padding: 0 14px; border: 1px solid var(--nfo-border); border-radius: var(--nfo-radius);
+	background-color: var(--nfo-field-bg); color: var(--nfo-accent); font: inherit;
+}
+:where(.nfo-filter select) {
+	appearance: none; -webkit-appearance: none; padding-right: 40px;
+	/* The arrow is two triangles in the accent colour. */
+	background-image:
+		linear-gradient(45deg, transparent 50%, var(--nfo-accent) 50%),
+		linear-gradient(135deg, var(--nfo-accent) 50%, transparent 50%);
+	background-position: calc(100% - 21px) 50%, calc(100% - 15px) 50%;
+	background-size: 6px 6px;
+	background-repeat: no-repeat;
+}
+:where(.nfo-filter select:focus, .nfo-filter input[type=search]:focus) { outline: 2px solid var(--nfo-accent); outline-offset: 1px; }
+:where(.nfo-filter-reset) { font-size: .8em; color: var(--nfo-accent); }
+
+/* ---- Audio player (WordPress's own, from [nfo_sermon_audio]) ----
+   These can't use :where(): WordPress's player styles are specific and
+   would win. They are one step more specific than WordPress's, so your own
+   rules need the same (e.g. .nfo-sermon-audio .mejs-controls .mejs-time-rail
+   .mejs-time-current) or Customiser CSS, which loads later, at equal weight. */
+.nfo-sermon-audio .mejs-container {
+	background: var(--nfo-field-bg); border: 1px solid var(--nfo-border);
+	border-radius: var(--nfo-radius); overflow: hidden;
+}
+.nfo-sermon-audio .mejs-container .mejs-controls { background: transparent; }
+.nfo-sermon-audio .mejs-controls .mejs-currenttime,
+.nfo-sermon-audio .mejs-controls .mejs-duration { color: var(--nfo-accent); }
+.nfo-sermon-audio .mejs-controls .mejs-time-rail .mejs-time-total { background: rgba(0, 0, 0, .06); }
+.nfo-sermon-audio .mejs-controls .mejs-time-rail .mejs-time-loaded { background: rgba(0, 0, 0, .08); }
+.nfo-sermon-audio .mejs-controls .mejs-time-rail .mejs-time-current { background: var(--nfo-accent); }
+/* Volume and the hover time bubble: left out (devices have volume
+   buttons; the bubble is empty until the audio has loaded). */
+.nfo-sermon-audio .mejs-controls .mejs-volume-button,
+.nfo-sermon-audio .mejs-controls .mejs-horizontal-volume-slider,
+.nfo-sermon-audio .mejs-controls .mejs-time-float { display: none; }
+/* Icon colour: added by the plugin with the right address for this site. */

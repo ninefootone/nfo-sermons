@@ -64,6 +64,7 @@ function nfo_sermons_audio_shortcode( $atts ) {
 		)
 	);
 	nfo_sermons_audio_responsive_css();
+	nfo_sermons_enqueue_front();
 	return '<div class="nfo-sermon-audio">' . $player . '</div>';
 }
 
