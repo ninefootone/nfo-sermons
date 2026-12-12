@@ -111,7 +111,8 @@ function nfo_sermons_download_url( $post_id, $i ) {
  *   icon         yes (default): headphones for audio, a page for documents
  *                arrow: a download arrow for everything | no: none
  *   layout       list (default, one per line) | inline (side by side)
- *   separator    text between items when inline (default "|"); "" for none
+ *   separator    text between items when inline, e.g. "|" (default none:
+ *                a separator looks wrong once items wrap onto two lines)
  *   id           a sermon ID, if not the current one
  *
  * Markup: ul.nfo-downloads.nfo-downloads-{list|inline}
@@ -125,7 +126,7 @@ function nfo_sermons_downloads_shortcode( $atts ) {
 			'audio_label' => __( 'Download', 'nfo-sermons' ),
 			'icon'        => 'yes',
 			'layout'      => 'list',
-			'separator'   => '|',
+			'separator'   => '',
 			'id'          => 0,
 		),
 		$atts,
