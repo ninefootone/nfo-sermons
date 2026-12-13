@@ -26,6 +26,7 @@ function nfo_sermons_setting_defaults() {
 		'service_enabled'    => '1',
 		'show_audio_url'     => '0',
 		'base_styles'        => '1',
+		'templates'          => '1',
 		// Order.
 		'series_order'       => 'ASC',  // Oldest first inside a series.
 		'same_day_order'     => 'ASC',  // Earliest first on the same day.
@@ -39,6 +40,9 @@ function nfo_sermons_setting_defaults() {
 		// Archive intro for templates.
 		'archive_intro_text'  => '',
 		'archive_intro_image' => '',
+		'archive_title'       => '',     // '' = the post type name (Sermons).
+		'archive_subtitle'    => '',     // '' = the site name.
+		'featured_heading'    => __( 'Latest sermon', 'nfo-sermons' ),
 	);
 }
 
@@ -80,7 +84,8 @@ function nfo_sermons_setting_fields() {
 				'multi_church'    => array( 'bool', __( 'More than one church', 'nfo-sermons' ), __( 'Off hides Churches everywhere in the admin. Existing church tags are kept.', 'nfo-sermons' ) ),
 				'service_enabled' => array( 'bool', __( 'Services', 'nfo-sermons' ), __( 'Morning, Evening, Midweek… Off hides Services. Existing service tags are kept.', 'nfo-sermons' ) ),
 				'show_audio_url'  => array( 'bool', __( 'Audio URL field', 'nfo-sermons' ), __( 'Show a field for audio hosted elsewhere, as well as the upload.', 'nfo-sermons' ) ),
-				'base_styles'     => array( 'bool', __( 'Base styles', 'nfo-sermons' ), __( 'A plain starting look for the filter and audio player, in your Elementor primary colour. Your own CSS still wins. Off: no look at all, only what is needed to work.', 'nfo-sermons' ) ),
+				'base_styles'     => array( 'bool', __( 'Base styles', 'nfo-sermons' ), __( 'A plain starting look for the filter, audio player and built-in templates, in your Elementor primary colour. Your own CSS still wins. Off: no look at all, only what is needed to work.', 'nfo-sermons' ) ),
+				'templates'       => array( 'bool', __( 'Built-in templates', 'nfo-sermons' ), __( 'Plain sermon listing pages that use your theme\'s fonts and colours. An Elementor Pro Theme Builder template still replaces them wherever its conditions match. Off: your theme\'s own archive pages.', 'nfo-sermons' ) ),
 			),
 		),
 		'order'     => array(
@@ -109,6 +114,9 @@ function nfo_sermons_setting_fields() {
 			'fields' => array(
 				'archive_intro_text'  => array( 'textarea', __( 'Intro text', 'nfo-sermons' ) ),
 				'archive_intro_image' => array( 'image', __( 'Intro image', 'nfo-sermons' ) ),
+				'archive_title'       => array( 'text', __( 'Listing title', 'nfo-sermons' ), __( 'Built-in templates: the big heading on the main listing and church pages, e.g. Talks. Blank: Sermons.', 'nfo-sermons' ) ),
+				'archive_subtitle'    => array( 'text', __( 'Listing subtitle', 'nfo-sermons' ), __( 'Built-in templates: the line under the title on the main listing. Blank: the site name. Church pages show the church name.', 'nfo-sermons' ) ),
+				'featured_heading'    => array( 'text', __( 'Latest sermon heading', 'nfo-sermons' ), __( 'Built-in templates: the label above the latest sermon, e.g. Latest talk. Blank: no label.', 'nfo-sermons' ) ),
 			),
 		),
 	);

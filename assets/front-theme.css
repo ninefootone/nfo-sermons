@@ -68,3 +68,39 @@
    !important can keep it hidden. */
 .nfo-sermon-audio .mejs-controls .mejs-time-float { display: none !important; }
 /* Icon colour: added by the plugin with the right address for this site. */
+
+/* ---- Built-in templates ----
+   Headings, text and links use your theme's fonts and colours. Extra
+   colours come from Elementor's global colours when there are some:
+   subtitle and church pill = Accent, dates = Secondary, and the dates,
+   subtitle and pill use the Secondary font. Change them here:
+   :root { --nfo-soft: #b6dcef; --nfo-date: #8fae6b; --nfo-panel: #f2f7fb; } */
+:where(:root) {
+	--nfo-soft: var(--e-global-color-accent, color-mix(in srgb, var(--nfo-accent) 40%, #fff));
+	--nfo-date: var(--e-global-color-secondary, var(--nfo-accent));
+	--nfo-panel: color-mix(in srgb, var(--nfo-accent) 7%, #fff);
+	--nfo-font-alt: var(--e-global-typography-secondary-font-family, inherit);
+}
+:where(.nfo-archive) { padding-top: 48px; padding-bottom: 64px; }
+:where(.nfo-archive-header) { margin-bottom: 40px; }
+:where(.nfo-archive-title) { margin: 0; line-height: 1.05; }
+:where(.nfo-archive-subtitle) { margin: .15em 0 0; font-family: var(--nfo-font-alt); font-weight: 700; font-size: 1.6em; line-height: 1.2; color: var(--nfo-soft); }
+:where(.nfo-archive-description) { margin: -16px 0 40px; max-width: 46em; }
+
+:where(.nfo-featured) { margin-bottom: 48px; padding: 28px; border-radius: 16px; background: var(--nfo-panel); }
+:where(.nfo-featured-heading) { margin: 0 0 28px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
+:where(.nfo-list > .nfo-card) { padding: 36px 0; border-bottom: 1px solid var(--nfo-border); }
+:where(.nfo-list > .nfo-card:first-child) { padding-top: 0; }
+@media (max-width: 600px) { :where(.nfo-featured) { padding: 20px; } }
+
+:where(.nfo-card-date) { margin-bottom: .3em; font-family: var(--nfo-font-alt); font-weight: 700; color: var(--nfo-date); }
+:where(.nfo-card-title) { line-height: 1.15; }
+:where(.nfo-card-title a) { color: inherit; text-decoration: none; }
+:where(.nfo-card-title a:hover) { text-decoration: underline; }
+:where(.nfo-card-head .nfo-card-meta) { margin-top: 14px; font-weight: 600; }
+:where(.nfo-pill) { display: inline-block; padding: .05em .75em; border-radius: 999px; background: var(--nfo-soft); color: #fff; font-family: var(--nfo-font-alt); font-weight: 700; font-size: .9em; }
+:where(.nfo-card-artwork img) { border-radius: var(--nfo-radius); }
+
+:where(.nfo-pagination) { margin-top: 40px; }
+:where(.nfo-pagination .nav-links) { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+:where(.nfo-empty) { margin: 0; }

@@ -1,0 +1,223 @@
+<?php
+/**
+ * Built-in page templates: the sermon listing and its church, series,
+ * speaker, book, service and topic pages.
+ *
+ * Plain PHP: no Elementor needed. Fonts and colours come from the theme;
+ * the plugin only adds layout (assets/front.css) and, with Settings →
+ * Base styles on, a light look (assets/front-theme.css).
+ *
+ * Who wins, most important first:
+ *   1. Elementor Pro Theme Builder: an Archive/Single template whose
+ *      conditions match this page. Elementor swaps the template on
+ *      template_include at priority 11, after this (10).
+ *   2. The theme's own file: archive-nfo_sermon.php, taxonomy-series.php,
+ *      … or nfo-sermons/archive.php in the (child) theme, which replaces
+ *      the plugin's templates/archive.php (copy it there to change it).
+ *   3. This plugin's templates/.
+ * Settings → Built-in templates off: WordPress and the theme decide.
+ *
+ * Block themes (Twenty Twenty-Four etc.) are left alone: their pages are
+ * built from blocks, and a PHP template would lose the header and footer.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Is the page a sermon listing the built-in archive template should draw?
+ */
+function nfo_sermons_template_is_archive() {
+	return is_post_type_archive( NFO_SERMON_POST_TYPE ) || is_tax( array_keys( nfo_sermons_taxonomy_definitions() ) );
+}
+
+/**
+ * A plugin template file, or the theme's copy in nfo-sermons/.
+ */
+function nfo_sermons_locate_template( $name ) {
+	$theme = locate_template( array( 'nfo-sermons/' . $name ) );
+	return $theme ? $theme : NFO_SERMONS_DIR . 'templates/' . $name;
+}
+
+function nfo_sermons_template_include( $template ) {
+	if ( '1' !== nfo_sermons_setting( 'templates' ) || ( function_exists( 'wp_is_block_theme' ) && wp_is_block_theme() ) ) {
+		return $template;
+	}
+	if ( ! nfo_sermons_template_is_archive() ) {
+		return $template;
+	}
+
+	// The theme has a file made for this page: leave it.
+	$specific = array( 'archive-' . NFO_SERMON_POST_TYPE . '.php' );
+	if ( is_tax() ) {
+		$term       = get_queried_object();
+		$specific[] = 'taxonomy-' . $term->taxonomy . '-' . $term->slug . '.php';
+		$specific[] = 'taxonomy-' . $term->taxonomy . '.php';
+	}
+	if ( locate_template( $specific ) ) {
+		return $template;
+	}
+
+	nfo_sermons_enqueue_front();
+	return nfo_sermons_locate_template( 'archive.php' );
+}
+add_filter( 'template_include', 'nfo_sermons_template_include', 10 );
+
+/**
+ * Load a template part with variables, e.g.
+ * nfo_sermons_template_part( 'sermon-card', array( 'heading_tag' => 'h2' ) ).
+ */
+function nfo_sermons_template_part( $name, array $args = array() ) {
+	$file = nfo_sermons_locate_template( 'parts/' . sanitize_file_name( $name ) . '.php' );
+	if ( is_readable( $file ) ) {
+		( static function () use ( $file, $args ) {
+			extract( $args, EXTR_SKIP ); // phpcs:ignore WordPress.PHP.DontExtract
+			include $file;
+		} )();
+	}
+}
+
+/**
+ * Stored text for output: decode entities once ("&amp;" → "&"), then the
+ * caller escapes once. Stops "&amp;amp;".
+ */
+function nfo_sermons_plain( $text ) {
+	return html_entity_decode( (string) $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+}
+
+/**
+ * The listing's name, e.g. "Talks" (Settings → Listing title), else
+ * the post type's name.
+ */
+function nfo_sermons_listing_title() {
+	$title = trim( (string) nfo_sermons_setting( 'archive_title' ) );
+	return '' !== $title ? $title : (string) get_post_type_object( NFO_SERMON_POST_TYPE )->labels->name;
+}
+
+/**
+ * Title and subtitle at the top of a listing page.
+ *
+ *   Main listing:  Listing title / Listing subtitle (default: site name)
+ *   Church page:   Listing title / church name
+ *   Other pages:   term name / its kind (Series, Speaker, Bible Book…)
+ *
+ * Change with the nfo_sermons/archive_heading filter.
+ *
+ * @return array{title: string, subtitle: string}
+ */
+function nfo_sermons_archive_heading() {
+	$term = nfo_sermons_filter_context()['term'];
+	if ( ! $term ) {
+		$subtitle = trim( (string) nfo_sermons_setting( 'archive_subtitle' ) );
+		$heading  = array(
+			'title'    => nfo_sermons_listing_title(),
+			'subtitle' => '' !== $subtitle ? $subtitle : nfo_sermons_plain( get_bloginfo( 'name' ) ),
+		);
+	} elseif ( 'nfo_church' === $term->taxonomy ) {
+		$heading = array(
+			'title'    => nfo_sermons_listing_title(),
+			'subtitle' => nfo_sermons_plain( $term->name ),
+		);
+	} else {
+		$defs    = nfo_sermons_taxonomy_definitions();
+		$heading = array(
+			'title'    => nfo_sermons_plain( $term->name ),
+			'subtitle' => $defs[ $term->taxonomy ][1] ?? '',
+		);
+	}
+	return apply_filters( 'nfo_sermons/archive_heading', $heading, $term );
+}
+
+/**
+ * The featured (latest) sermons block's query, or null when it doesn't
+ * show: page 2 onwards, while filtering, or where Settings → "Featured
+ * block shows on" leaves this page out.
+ */
+function nfo_sermons_template_featured_query() {
+	if ( nfo_sermons_filter_active() || max( 1, (int) get_query_var( 'paged' ) ) > 1 || ! nfo_sermons_featured_shows_here() ) {
+		return null;
+	}
+	$ids = nfo_sermons_featured_ids();
+	if ( ! $ids ) {
+		return null;
+	}
+	return new WP_Query(
+		array(
+			'post_type'           => NFO_SERMON_POST_TYPE,
+			'post__in'            => $ids,
+			'orderby'             => 'post__in',
+			'posts_per_page'      => count( $ids ),
+			'no_found_rows'       => true,
+			'ignore_sticky_posts' => true,
+		)
+	);
+}
+
+/**
+ * The main list: this page's sermons, filtered, without the featured ones
+ * (left out on every page, so page 2 doesn't repeat page 1).
+ *
+ * Its own query rather than WordPress's main one, so that an Elementor
+ * template using "Current Query" on the same page still lists everything.
+ */
+function nfo_sermons_template_list_query() {
+	$args   = array(
+		'post_type'           => NFO_SERMON_POST_TYPE,
+		'post_status'         => 'publish',
+		'posts_per_page'      => (int) get_option( 'posts_per_page' ),
+		'paged'               => max( 1, (int) get_query_var( 'paged' ) ),
+		'orderby'             => 'date',
+		'order'               => 'DESC',
+		'ignore_sticky_posts' => true,
+	);
+	$clause = nfo_sermons_archive_clause();
+	if ( $clause ) {
+		$args['tax_query'] = array( $clause ); // phpcs:ignore WordPress.DB.SlowDBQuery
+	}
+	$args = nfo_sermons_filter_query_args( $args );
+	if ( ! nfo_sermons_filter_active() && nfo_sermons_featured_shows_here() ) {
+		$featured = nfo_sermons_featured_ids();
+		if ( $featured ) {
+			$args['post__not_in'] = $featured;
+		}
+	}
+	return new WP_Query( apply_filters( 'nfo_sermons/list_query_args', $args ) );
+}
+
+/**
+ * Names of a sermon's terms in one taxonomy, plain text (not escaped).
+ *
+ * @return string[]
+ */
+function nfo_sermons_term_names( $post_id, $taxonomy ) {
+	if ( ! taxonomy_exists( $taxonomy ) ) {
+		return array();
+	}
+	$terms = get_the_terms( $post_id, $taxonomy );
+	if ( ! $terms || is_wp_error( $terms ) ) {
+		return array();
+	}
+	return array_map( static fn( $t ) => nfo_sermons_plain( $t->name ), $terms );
+}
+
+/**
+ * Page links for a list query, with the theme's usual pagination classes.
+ * Filter choices in the address are kept.
+ */
+function nfo_sermons_template_pagination( WP_Query $query ) {
+	if ( $query->max_num_pages < 2 ) {
+		return '';
+	}
+	$links = paginate_links(
+		array(
+			'total'     => (int) $query->max_num_pages,
+			'current'   => max( 1, (int) get_query_var( 'paged' ) ),
+			'mid_size'  => 1,
+			'prev_text' => __( 'Newer', 'nfo-sermons' ),
+			'next_text' => __( 'Older', 'nfo-sermons' ),
+		)
+	);
+	if ( ! $links ) {
+		return '';
+	}
+	return '<nav class="navigation pagination nfo-pagination" aria-label="' . esc_attr__( 'More sermons', 'nfo-sermons' ) . '"><div class="nav-links">' . $links . '</div></nav>';
+}
