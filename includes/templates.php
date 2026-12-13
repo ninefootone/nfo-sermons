@@ -97,8 +97,8 @@ function nfo_sermons_listing_title() {
  * Title and subtitle at the top of a listing page.
  *
  *   Main listing:  Listing title / Listing subtitle (default: site name)
- *   Church page:   Listing title / church name
- *   Other pages:   term name / its kind (Series, Speaker, Bible Book…)
+ *   Church and speaker pages:  Listing title / church or speaker name
+ *   Other pages:   term name / its kind (Series, Bible Book…)
  *
  * Change with the nfo_sermons/archive_heading filter.
  *
@@ -112,7 +112,7 @@ function nfo_sermons_archive_heading() {
 			'title'    => nfo_sermons_listing_title(),
 			'subtitle' => '' !== $subtitle ? $subtitle : nfo_sermons_plain( get_bloginfo( 'name' ) ),
 		);
-	} elseif ( 'nfo_church' === $term->taxonomy ) {
+	} elseif ( in_array( $term->taxonomy, array( 'nfo_church', 'nfo_speaker' ), true ) ) {
 		$heading = array(
 			'title'    => nfo_sermons_listing_title(),
 			'subtitle' => nfo_sermons_plain( $term->name ),
