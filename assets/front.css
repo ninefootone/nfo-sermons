@@ -82,7 +82,8 @@ body.nfo-filtered .nfo-hide-when-filtered {
 	.nfo-card.has-artwork { column-gap: 20px; }
 	.nfo-card-artwork img { width: 96px; height: 96px; }
 }
-.nfo-card-head > *, .nfo-card-head > .nfo-card-date, .nfo-single-header > .nfo-card-date { margin-bottom: .3em; }
+.nfo-card-head > *, .nfo-single-header > * { margin: 0; }
+.nfo-card-head > .nfo-card-date, .nfo-single-header > .nfo-card-date { margin-bottom: .3em; }
 .nfo-card-head > .nfo-card-meta, .nfo-single-header > .nfo-card-meta { margin-top: 14px; }
 .nfo-card-head > .nfo-card-series, .nfo-single-header > .nfo-card-series, .nfo-single-header > .nfo-single-passages { margin-top: 10px; }
 .nfo-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .4em 1em; }
