@@ -74,7 +74,7 @@ class NFO_Sermons_Tag_Sermon_Terms extends Tag {
 		if ( ! $post_id ) {
 			return;
 		}
-		$terms = nfo_sermons_el_terms( $post_id, (string) $this->get_settings( 'taxonomy' ) );
+		$terms = nfo_sermons_el_terms( $post_id, ( (string) $this->get_settings( 'taxonomy' ) ?: 'nfo_speaker' ) );
 		if ( 'first' === $this->get_settings( 'which' ) ) {
 			$terms = array_slice( $terms, 0, 1 );
 		}
@@ -91,6 +91,6 @@ class NFO_Sermons_Tag_Sermon_Terms extends Tag {
 			$parts[] = $name;
 		}
 
-		echo implode( esc_html( (string) $this->get_settings( 'separator' ) ), $parts ); // phpcs:ignore WordPress.Security.EscapeOutput -- parts escaped above.
+		echo implode( esc_html( (string) ( $this->get_settings( 'separator' ) ?? ', ' ) ), $parts ); // phpcs:ignore WordPress.Security.EscapeOutput -- parts escaped above.
 	}
 }

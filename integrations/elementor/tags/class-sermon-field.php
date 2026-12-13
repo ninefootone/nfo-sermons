@@ -78,11 +78,11 @@ class NFO_Sermons_Tag_Sermon_Field extends Tag {
 		if ( ! $post_id || NFO_SERMON_POST_TYPE !== get_post_type( $post_id ) ) {
 			return;
 		}
-		$field = $this->get_settings( 'field' );
+		$field = (string) $this->get_settings( 'field' ) ?: 'date'; // Default even if Elementor didn't store it.
 
 		switch ( $field ) {
 			case 'date':
-				$value = nfo_sermons_el_date( get_post_meta( $post_id, 'nfo_sermon_date', true ), $this->get_settings( 'date_format' ) );
+				$value = nfo_sermons_el_date( get_post_meta( $post_id, 'nfo_sermon_date', true ), ( (string) $this->get_settings( 'date_format' ) ?: 'l j F Y' ) );
 				break;
 			case 'time':
 				$value = get_post_meta( $post_id, 'nfo_sermon_resolved_time', true );
@@ -93,7 +93,7 @@ class NFO_Sermons_Tag_Sermon_Field extends Tag {
 				break;
 			case 'passages':
 				$value = implode(
-					(string) $this->get_settings( 'separator' ),
+					(string) ( $this->get_settings( 'separator' ) ?? '; ' ),
 					array_filter( array( get_post_meta( $post_id, 'nfo_sermon_passage', true ), get_post_meta( $post_id, 'nfo_sermon_passage_alt', true ) ), 'strlen' )
 				);
 				break;

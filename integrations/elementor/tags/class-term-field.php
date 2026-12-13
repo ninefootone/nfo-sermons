@@ -59,11 +59,17 @@ class NFO_Sermons_Tag_Term_Field extends Tag {
 
 	public function render() {
 		$term = nfo_sermons_el_current_term();
+		// Default even if Elementor didn't store it (it may not for an
+		// untouched dropdown): an empty field gave blank output.
+		$field = (string) $this->get_settings( 'field' ) ?: 'name';
+		// ?nfo_debug=1, admins only: what the tag sees, as an HTML comment.
+		if ( isset( $_GET['nfo_debug'] ) && current_user_can( 'manage_options' ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			printf( '<!-- nfo-term-field: field=%s stored=%s term=%s queried=%s -->', esc_html( $field ), esc_html( var_export( $this->get_settings( 'field' ), true ) ), esc_html( $term ? $term->taxonomy . ':' . $term->slug : 'none' ), esc_html( is_object( get_queried_object() ) ? get_class( get_queried_object() ) : 'none' ) );
+		}
 		if ( ! $term ) {
 			return;
 		}
-
-		switch ( $this->get_settings( 'field' ) ) {
+		switch ( $field ) {
 			case 'name':
 				$value = $term->name;
 				break;
@@ -71,7 +77,7 @@ class NFO_Sermons_Tag_Term_Field extends Tag {
 				$value = $term->description;
 				break;
 			case 'latest':
-				$value = nfo_sermons_el_date( get_term_meta( $term->term_id, 'latest_sermon_date', true ), $this->get_settings( 'date_format' ) );
+				$value = nfo_sermons_el_date( get_term_meta( $term->term_id, 'latest_sermon_date', true ), ( (string) $this->get_settings( 'date_format' ) ?: 'j F Y' ) );
 				break;
 			case 'count':
 				$value = (string) (int) $term->count;
@@ -96,7 +102,7 @@ class NFO_Sermons_Tag_Term_Field extends Tag {
 				$value = '';
 		}
 
-		if ( 'description' === $this->get_settings( 'field' ) ) {
+		if ( 'description' === $field ) {
 			echo wp_kses_post( wpautop( $value ) );
 			return;
 		}

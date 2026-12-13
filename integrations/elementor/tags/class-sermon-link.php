@@ -52,7 +52,7 @@ class NFO_Sermons_Tag_Sermon_Link extends Data_Tag {
 		if ( ! $post_id ) {
 			return '';
 		}
-		$source = (string) $this->get_settings( 'source' );
+		$source = ( (string) $this->get_settings( 'source' ) ?: 'audio' );
 
 		if ( 'video' === $source ) {
 			return esc_url( get_post_meta( $post_id, 'nfo_sermon_videourl', true ) );

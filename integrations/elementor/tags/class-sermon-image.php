@@ -69,7 +69,7 @@ class NFO_Sermons_Tag_Sermon_Image extends Data_Tag {
 
 	public function get_value( array $options = array() ) {
 		$post_id = get_the_ID();
-		$source  = (string) $this->get_settings( 'source' );
+		$source  = ( (string) $this->get_settings( 'source' ) ?: 'artwork' );
 		$id      = 0;
 
 		if ( 'current_term' === $source || 'current_term_plain' === $source ) {
