@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       NFO Sermons
  * Description:       Sermons, series, speakers and churches. Works without ACF or Elementor.
- * Version:           0.12.1
+ * Version:           0.12.2
  * Requires at least: 6.4
  * Requires PHP:      8.0
  * Author:            Ninefootone
@@ -11,7 +11,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'NFO_SERMONS_VERSION', '0.12.1' );
+define( 'NFO_SERMONS_VERSION', '0.12.2' );
 define( 'NFO_SERMONS_FILE', __FILE__ );
 define( 'NFO_SERMONS_DIR', plugin_dir_path( __FILE__ ) );
 

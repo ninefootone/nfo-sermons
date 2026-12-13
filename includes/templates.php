@@ -1,7 +1,7 @@
 <?php
 /**
- * Built-in page templates: the sermon listing and its church, series,
- * speaker, book, service and topic pages.
+ * Built-in page templates: the single sermon, the sermon listing and its
+ * church, series, speaker, book, service and topic pages.
  *
  * Plain PHP: no Elementor needed. Fonts and colours come from the theme;
  * the plugin only adds layout (assets/front.css) and, with Settings →
@@ -11,7 +11,7 @@
  *   1. Elementor Pro Theme Builder: an Archive/Single template whose
  *      conditions match this page. Elementor swaps the template on
  *      template_include at priority 11, after this (10).
- *   2. The theme's own file: archive-nfo_sermon.php, taxonomy-series.php,
+ *   2. The theme's own file: single-nfo_sermon.php, archive-nfo_sermon.php, taxonomy-series.php,
  *      … or nfo-sermons/archive.php in the (child) theme, which replaces
  *      the plugin's templates/archive.php (copy it there to change it).
  *   3. This plugin's templates/.
@@ -41,6 +41,13 @@ function nfo_sermons_locate_template( $name ) {
 function nfo_sermons_template_include( $template ) {
 	if ( '1' !== nfo_sermons_setting( 'templates' ) || ( function_exists( 'wp_is_block_theme' ) && wp_is_block_theme() ) ) {
 		return $template;
+	}
+	if ( is_singular( NFO_SERMON_POST_TYPE ) ) {
+		if ( locate_template( array( 'single-' . NFO_SERMON_POST_TYPE . '.php' ) ) ) {
+			return $template;
+		}
+		nfo_sermons_enqueue_front();
+		return nfo_sermons_locate_template( 'single.php' );
 	}
 	if ( ! nfo_sermons_template_is_archive() ) {
 		return $template;
@@ -220,4 +227,64 @@ function nfo_sermons_template_pagination( WP_Query $query ) {
 		return '';
 	}
 	return '<nav class="navigation pagination nfo-pagination" aria-label="' . esc_attr__( 'More sermons', 'nfo-sermons' ) . '"><div class="nav-links">' . $links . '</div></nav>';
+}
+
+/**
+ * A sermon's terms in one taxonomy as links to their pages (escaped HTML).
+ *
+ * @return string[]
+ */
+function nfo_sermons_term_links( $post_id, $taxonomy, $class = '' ) {
+	if ( ! taxonomy_exists( $taxonomy ) ) {
+		return array();
+	}
+	$terms = get_the_terms( $post_id, $taxonomy );
+	if ( ! $terms || is_wp_error( $terms ) ) {
+		return array();
+	}
+	$links = array();
+	foreach ( $terms as $term ) {
+		$url     = get_term_link( $term );
+		$name    = esc_html( nfo_sermons_plain( $term->name ) );
+		$attr    = '' !== $class ? ' class="' . esc_attr( $class ) . '"' : '';
+		$links[] = is_wp_error( $url ) ? '<span' . $attr . '>' . $name . '</span>' : '<a' . $attr . ' href="' . esc_url( $url ) . '">' . $name . '</a>';
+	}
+	return $links;
+}
+
+/**
+ * The meta line under a sermon title: church pills, speakers, service,
+ * each linking to its page. The page's own church is left out on a
+ * church page. Escaped HTML, or '' when there is nothing.
+ */
+function nfo_sermons_meta_line( $post_id, $page_term = null ) {
+	$on_church = $page_term instanceof WP_Term && 'nfo_church' === $page_term->taxonomy;
+	$parts     = array();
+	if ( '1' === nfo_sermons_setting( 'multi_church' ) && ! $on_church ) {
+		$parts = array_merge( $parts, nfo_sermons_term_links( $post_id, 'nfo_church', 'nfo-pill nfo-card-church' ) );
+	}
+	$speakers = nfo_sermons_term_links( $post_id, 'nfo_speaker' );
+	if ( $speakers ) {
+		$parts[] = '<span class="nfo-card-speaker">' . implode( ', ', $speakers ) . '</span>';
+	}
+	$services = '1' === nfo_sermons_setting( 'service_enabled' ) ? nfo_sermons_term_links( $post_id, 'nfo_service' ) : array();
+	if ( $services ) {
+		$parts[] = '<span class="nfo-card-service">' . implode( ', ', $services ) . '</span>';
+	}
+	return $parts ? '<div class="nfo-card-meta">' . implode( ' ', $parts ) . '</div>' : '';
+}
+
+/**
+ * "Series: Mark's Gospel" (linked), left out on that series' own page.
+ * Escaped HTML, or ''.
+ */
+function nfo_sermons_series_line( $post_id, $page_term = null ) {
+	if ( $page_term instanceof WP_Term && 'series' === $page_term->taxonomy ) {
+		return '';
+	}
+	$links = nfo_sermons_term_links( $post_id, 'series' );
+	if ( ! $links ) {
+		return '';
+	}
+	return '<p class="nfo-card-series"><span class="nfo-card-label">' . esc_html__( 'Series:', 'nfo-sermons' ) . '</span> ' . implode( ', ', $links ) . '</p>';
 }
