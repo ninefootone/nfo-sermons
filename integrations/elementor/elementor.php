@@ -120,3 +120,25 @@ add_action(
 		$manager->register( new NFO_Sermons_Tag_Term_Field() );
 	}
 );
+
+/* ------------------------------------------------------------------------
+ * Widgets
+ * --------------------------------------------------------------------- */
+
+add_action(
+	'elementor/widgets/register',
+	static function ( $widgets ) {
+		require_once __DIR__ . '/widgets/class-audio-player.php';
+		$widgets->register( new NFO_Sermons_Widget_Audio_Player() );
+	}
+);
+
+// The widget's style/script are declared as dependencies, so register them early.
+add_action(
+	'wp_enqueue_scripts',
+	static function () {
+		wp_register_style( 'nfo-sermons-player', plugins_url( 'assets/player.css', NFO_SERMONS_FILE ), array(), NFO_SERMONS_VERSION );
+		wp_register_script( 'nfo-sermons-player', plugins_url( 'assets/player.js', NFO_SERMONS_FILE ), array(), NFO_SERMONS_VERSION, true );
+	},
+	5
+);

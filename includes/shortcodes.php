@@ -4,12 +4,20 @@
  *
  * Core, not Elementor: it works in an Elementor Shortcode widget (single
  * template or Loop Item), a Gutenberg Shortcode block, or a PHP template.
- * Uses WordPress's own audio player.
+ * Uses the plugin's own player (includes/player.php), or WordPress's
+ * player when the "Audio player" setting or player="wordpress" says so.
  *
  * Attributes:
  *   slot     audio (default) | audio_2 | audio_3 | audio_4
  *   preload  none (default; nothing downloads until Play) | metadata | auto
  *   id       a sermon ID, if not the current one
+ *   player   own | wordpress (default: the setting)
+ *   Own player only:
+ *   speed="no"  speeds="0.75,1,1.25,1.5,2"  time="elapsed|both|remaining"
+ *   shape="circle|rounded|square"
+ *   button_bg button_color button_hover button_size progress track handle
+ *   time_color speed_color menu_bg menu_active background border padding
+ *   (any CSS colour or length, e.g. button_bg="#406e8e" button_size="56px")
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -36,9 +44,29 @@ function nfo_sermons_audio_url( $post_id, $slot = 'audio' ) {
 function nfo_sermons_audio_shortcode( $atts ) {
 	$atts = shortcode_atts(
 		array(
-			'slot'    => 'audio',
-			'preload' => 'none',
-			'id'      => 0,
+			'slot'         => 'audio',
+			'preload'      => 'none',
+			'id'           => 0,
+			// The plugin's own player (setting "Audio player"); player="wordpress" for WordPress's.
+			'player'       => '',
+			'speed'        => 'yes',
+			'speeds'       => '0.75,1,1.25,1.5,1.75,2',
+			'time'         => 'both', // elapsed | both | remaining
+			'shape'        => '',     // circle | rounded | square
+			'button_bg'    => '',
+			'button_color' => '',
+			'button_hover' => '',
+			'button_size'  => '',
+			'progress'     => '',
+			'track'        => '',
+			'handle'       => '',
+			'time_color'   => '',
+			'speed_color'  => '',
+			'menu_bg'      => '',
+			'menu_active'  => '',
+			'background'   => '',
+			'border'       => '',
+			'padding'      => '',
 		),
 		$atts,
 		'nfo_sermon_audio'
@@ -49,12 +77,50 @@ function nfo_sermons_audio_shortcode( $atts ) {
 		return '';
 	}
 
-	$url = nfo_sermons_audio_url( $post_id, sanitize_key( $atts['slot'] ) );
+	$slot = sanitize_key( $atts['slot'] );
+	$url  = nfo_sermons_audio_url( $post_id, $slot );
 	if ( '' === $url ) {
 		return ''; // No audio: output nothing, so display conditions and layouts stay clean.
 	}
 
 	$preload = in_array( $atts['preload'], array( 'none', 'metadata', 'auto' ), true ) ? $atts['preload'] : 'none';
+	$player  = '' !== $atts['player'] ? strtolower( (string) $atts['player'] ) : (string) nfo_sermons_setting( 'audio_player' );
+
+	if ( 'wordpress' !== $player ) {
+		$vars = nfo_sermons_player_shape_vars( strtolower( (string) $atts['shape'] ) );
+		$map  = array(
+			'button_bg'    => '--nfo-player-button-bg',
+			'button_color' => '--nfo-player-button-color',
+			'button_hover' => '--nfo-player-button-hover',
+			'button_size'  => '--nfo-player-button-size',
+			'progress'     => '--nfo-player-progress',
+			'track'        => '--nfo-player-track',
+			'handle'       => '--nfo-player-handle',
+			'time_color'   => '--nfo-player-time-color',
+			'speed_color'  => '--nfo-player-speed-color',
+			'menu_bg'      => '--nfo-player-menu-bg',
+			'menu_active'  => '--nfo-player-menu-active',
+			'background'   => '--nfo-player-bg',
+			'border'       => '--nfo-player-border',
+			'padding'      => '--nfo-player-padding',
+		);
+		foreach ( $map as $att => $var ) {
+			if ( '' !== (string) $atts[ $att ] ) {
+				$vars[ $var ] = $atts[ $att ];
+			}
+		}
+		return '<div class="nfo-sermon-audio nfo-sermon-audio-own">' . nfo_sermons_player_html(
+			$url,
+			array(
+				'preload'  => $preload,
+				'speed'    => 'no' !== strtolower( (string) $atts['speed'] ),
+				'speeds'   => array_map( 'trim', explode( ',', (string) $atts['speeds'] ) ),
+				'time'     => strtolower( (string) $atts['time'] ),
+				'duration' => 'audio' === $slot ? (int) get_post_meta( $post_id, 'nfo_sermon_audio_duration', true ) : 0,
+				'vars'     => $vars,
+			)
+		) . '</div>';
+	}
 
 	// wp_audio_shortcode only plays types it knows; most sermon files are mp3/m4a.
 	$player = wp_audio_shortcode(

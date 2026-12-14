@@ -26,6 +26,7 @@ function nfo_sermons_setting_defaults() {
 		'service_enabled'    => '1',
 		'show_audio_url'     => '0',
 		'base_styles'        => '1',
+		'audio_player'       => 'own',
 		'templates'          => '1',
 		// Order.
 		'series_order'       => 'ASC',  // Oldest first inside a series.
@@ -85,6 +86,7 @@ function nfo_sermons_setting_fields() {
 				'service_enabled' => array( 'bool', __( 'Services', 'nfo-sermons' ), __( 'Morning, Evening, Midweek… Off hides Services. Existing service tags are kept.', 'nfo-sermons' ) ),
 				'show_audio_url'  => array( 'bool', __( 'Audio URL field', 'nfo-sermons' ), __( 'Show a field for audio hosted elsewhere, as well as the upload.', 'nfo-sermons' ) ),
 				'base_styles'     => array( 'bool', __( 'Base styles', 'nfo-sermons' ), __( 'A plain starting look for the filter, audio player and built-in templates, in your Elementor primary colour. Your own CSS still wins. Off: no look at all, only what is needed to work.', 'nfo-sermons' ) ),
+				'audio_player'    => array( 'choice', __( 'Audio player', 'nfo-sermons' ), __( 'The plugin\'s own player has play, a seek bar, time and speed, with colours and shape you can set. WordPress\'s player has a volume control but no speed.', 'nfo-sermons' ), array( 'own' => __( 'Plugin player', 'nfo-sermons' ), 'wordpress' => __( 'WordPress player', 'nfo-sermons' ) ) ),
 				'templates'       => array( 'bool', __( 'Built-in templates', 'nfo-sermons' ), __( 'Plain sermon pages (listing and single) that use your theme\'s fonts and colours. An Elementor Pro Theme Builder template still replaces them wherever its conditions match. Off: your theme\'s own archive pages.', 'nfo-sermons' ) ),
 			),
 		),

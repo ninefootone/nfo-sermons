@@ -1,0 +1,107 @@
+/* NFO Sermons audio player. Change the look with the --nfo-player-*
+   variables (see includes/player.php for the list), the shortcode, or the
+   Elementor widget's Style tab. */
+.nfo-player {
+	--nfo-player-accent: var(--nfo-accent, var(--e-global-color-primary, #406e8e));
+	display: flex; align-items: center; gap: var(--nfo-player-gap, 14px);
+	width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;
+	padding: var(--nfo-player-padding, 0);
+	background: var(--nfo-player-bg, transparent);
+	border: var(--nfo-player-border, none);
+	position: relative;
+}
+/* Before JavaScript runs (or without it): the browser's own controls. */
+.nfo-player:not(.nfo-player-js) > :not(audio) { display: none; }
+.nfo-player audio { width: 100%; }
+.nfo-player.nfo-player-js audio { display: none; }
+
+.nfo-player .nfo-player-play,
+.nfo-player .nfo-player-play:hover,
+.nfo-player .nfo-player-play:focus {
+	flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+	width: var(--nfo-player-button-size, 48px); height: var(--nfo-player-button-size, 48px);
+	margin: 0; padding: 0; border: 0; box-shadow: none; cursor: pointer;
+	border-radius: var(--nfo-player-radius, 50%);
+	background: var(--nfo-player-button-bg, var(--nfo-player-accent));
+	color: var(--nfo-player-button-color, #fff);
+}
+.nfo-player .nfo-player-play:hover { background: var(--nfo-player-button-hover, var(--nfo-player-button-bg, var(--nfo-player-accent))); }
+.nfo-player .nfo-player-play:focus-visible { outline: 2px solid var(--nfo-player-accent); outline-offset: 2px; }
+.nfo-player .nfo-player-play svg { width: 46%; height: 46%; fill: currentColor; }
+.nfo-player .nfo-player-icon-pause,
+.nfo-player.is-playing .nfo-player-icon-play { display: none; }
+.nfo-player.is-playing .nfo-player-icon-pause { display: block; }
+
+/* Seek bar. */
+.nfo-player .nfo-player-seek {
+	flex: 1 1 auto; min-width: 60px; margin: 0; padding: 0; height: 20px;
+	background: transparent; border: 0; cursor: pointer;
+	-webkit-appearance: none; appearance: none;
+}
+.nfo-player .nfo-player-seek::-webkit-slider-runnable-track {
+	height: var(--nfo-player-bar-height, 6px); border-radius: 99px;
+	background: linear-gradient(to right, var(--nfo-player-progress, var(--nfo-player-accent)) var(--nfo-player-pos, 0%), var(--nfo-player-track, rgba(0,0,0,.15)) var(--nfo-player-pos, 0%));
+}
+.nfo-player .nfo-player-seek::-moz-range-track {
+	height: var(--nfo-player-bar-height, 6px); border-radius: 99px;
+	background: linear-gradient(to right, var(--nfo-player-progress, var(--nfo-player-accent)) var(--nfo-player-pos, 0%), var(--nfo-player-track, rgba(0,0,0,.15)) var(--nfo-player-pos, 0%));
+}
+.nfo-player .nfo-player-seek::-webkit-slider-thumb {
+	-webkit-appearance: none; appearance: none;
+	width: 18px; height: 18px; border-radius: 50%;
+	margin-top: calc((var(--nfo-player-bar-height, 6px) - 18px) / 2);
+	background: var(--nfo-player-handle, #fff);
+	border: 2px solid var(--nfo-player-handle-border, var(--nfo-player-progress, var(--nfo-player-accent)));
+	box-sizing: border-box;
+}
+.nfo-player .nfo-player-seek::-moz-range-thumb {
+	width: 18px; height: 18px; border-radius: 50%; box-sizing: border-box;
+	background: var(--nfo-player-handle, #fff);
+	border: 2px solid var(--nfo-player-handle-border, var(--nfo-player-progress, var(--nfo-player-accent)));
+}
+.nfo-player .nfo-player-seek:focus-visible { outline: 2px solid var(--nfo-player-accent); outline-offset: 2px; }
+
+.nfo-player .nfo-player-time {
+	flex: 0 0 auto; font-variant-numeric: tabular-nums; white-space: nowrap;
+	color: var(--nfo-player-time-color, inherit);
+}
+
+/* Speed. */
+.nfo-player .nfo-player-speed { position: relative; flex: 0 0 auto; }
+.nfo-player .nfo-player-speed-button,
+.nfo-player .nfo-player-speed-button:hover,
+.nfo-player .nfo-player-speed-button:focus {
+	min-width: 3em; height: calc(var(--nfo-player-button-size, 48px) * .75);
+	margin: 0; padding: 0 .6em; box-shadow: none; cursor: pointer;
+	font: inherit; font-weight: 700; line-height: 1;
+	border: 2px solid var(--nfo-player-speed-color, var(--nfo-player-accent));
+	border-radius: var(--nfo-player-speed-radius, 99px);
+	background: var(--nfo-player-speed-bg, transparent);
+	color: var(--nfo-player-speed-color, var(--nfo-player-accent));
+}
+.nfo-player .nfo-player-speed-button:focus-visible { outline: 2px solid var(--nfo-player-accent); outline-offset: 2px; }
+.nfo-player .nfo-player-speed-menu {
+	position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 20;
+	min-width: 8em; margin: 0; padding: 6px; list-style: none;
+	background: var(--nfo-player-menu-bg, #fff); color: var(--nfo-player-menu-color, #1e1e1e);
+	border-radius: 8px; box-shadow: 0 4px 18px rgba(0,0,0,.18);
+}
+.nfo-player .nfo-player-speed-menu[hidden] { display: none; }
+.nfo-player .nfo-player-speed-menu li { margin: 0; padding: 0; }
+.nfo-player .nfo-player-speed-menu button,
+.nfo-player .nfo-player-speed-menu button:hover,
+.nfo-player .nfo-player-speed-menu button:focus {
+	display: block; width: 100%; margin: 0; padding: .45em .8em; border: 0; border-radius: 6px;
+	box-shadow: none; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.nfo-player .nfo-player-speed-menu button:hover,
+.nfo-player .nfo-player-speed-menu button:focus-visible { background: rgba(0,0,0,.06); outline: none; }
+.nfo-player .nfo-player-speed-menu button[aria-checked="true"] {
+	background: var(--nfo-player-menu-active, var(--nfo-player-accent));
+	color: var(--nfo-player-menu-active-color, #fff); font-weight: 700;
+}
+
+@media (max-width: 480px) {
+	.nfo-player { gap: 10px; }
+	.nfo-player .nfo-player-time { font-size: .85em; }
+}
