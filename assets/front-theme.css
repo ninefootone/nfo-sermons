@@ -124,3 +124,12 @@
 /* Series list filter: fields side by side (they wrap on small screens). */
 :where(.nfo-series-filter .nfo-filter-search) { flex-basis: 220px; }
 :where(.nfo-series-filter .nfo-filter-actions) { flex: 0 0 auto; align-self: flex-end; min-height: 44px; }
+
+/* Series list pagination: plain bold links. Colours: --nfo-accent (links),
+   --nfo-current (this page). Centre it with:
+   .nfo-series-pagination { justify-content: center; } */
+:where(.nfo-series-pagination) { --nfo-current: var(--e-global-color-secondary, #a9d3f0); font-weight: 700; font-size: 1.25em; }
+:where(.nfo-series-pagination .page-numbers) { color: var(--nfo-accent); text-decoration: none; }
+:where(.nfo-series-pagination a.page-numbers:hover, .nfo-series-pagination a.page-numbers:focus) { color: var(--nfo-current); }
+:where(.nfo-series-pagination .page-numbers.current) { color: var(--nfo-current); }
+:where(.nfo-series-pagination .page-numbers.dots) { color: inherit; }

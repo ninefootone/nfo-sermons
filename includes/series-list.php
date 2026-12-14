@@ -140,8 +140,8 @@ function nfo_sermons_series_ids_for_book( $book_slug ) {
 }
 
 /**
- * Bible books worth offering in the series filter: books with talks, plus
- * books chosen on a series. Bible order.
+ * Bible books offered in the series filter: only books chosen on a series
+ * (the series screen's Bible books field). Bible order.
  *
  * @return WP_Term[]
  */
@@ -155,7 +155,7 @@ function nfo_sermons_series_filter_books() {
 	}
 	global $wpdb;
 	$chosen = array_map( 'intval', $wpdb->get_col( "SELECT DISTINCT meta_value FROM {$wpdb->termmeta} WHERE meta_key = 'nfo_series_book_id'" ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-	return array_values( array_filter( $books, static fn( $b ) => $b->count > 0 || in_array( (int) $b->term_id, $chosen, true ) ) );
+	return array_values( array_filter( $books, static fn( $b ) => in_array( (int) $b->term_id, $chosen, true ) ) );
 }
 
 /* ------------------------------------------------------------------------

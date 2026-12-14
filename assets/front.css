@@ -97,4 +97,4 @@ body.nfo-filtered .nfo-hide-when-filtered {
 @media (max-width:1024px){.nfo-series-grid{grid-template-columns:repeat(min(var(--nfo-columns,3),2),minmax(0,1fr))}}
 @media (max-width:767px){.nfo-series-grid{grid-template-columns:1fr}}
 .nfo-series-card-image img{display:block;width:100%;height:auto}
-.nfo-series-pagination{margin:32px 0 0;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.nfo-series-pagination{margin:32px 0 0;display:flex;column-gap:28px;row-gap:8px;flex-wrap:wrap;align-items:baseline;justify-content:flex-start}
