@@ -97,6 +97,17 @@ class NFO_Sermons_Selftest_Command {
 		$failed          += $sql_problem ? 1 : 0;
 		$rows[]           = array( 'page' => 'Filter search query', 'result' => $sql_problem ? 'FAIL: ' . $sql_problem : 'ok (' . (int) $found->found_posts . ' matches)', 'url' => '' );
 
+		// The series list query (all churches, then the first church), newest first.
+		$churches = taxonomy_exists( 'nfo_church' ) ? get_terms( array( 'taxonomy' => 'nfo_church', 'hide_empty' => false, 'number' => 1 ) ) : array();
+		foreach ( array_merge( array( null ), is_wp_error( $churches ) ? array() : $churches ) as $church ) {
+			$wpdb->last_error = '';
+			$list             = get_terms( nfo_sermons_series_list_args( $church, array( 'number' => 3 ) ) );
+			$sql_problem      = $wpdb->last_error ?: ( is_wp_error( $list ) ? $list->get_error_message() : '' );
+			$failed          += $sql_problem ? 1 : 0;
+			$names            = $sql_problem ? '' : implode( ', ', array_map( static fn( $t ) => html_entity_decode( $t->name, ENT_QUOTES, 'UTF-8' ) . ' ' . get_term_meta( $t->term_id, 'latest_sermon_date', true ), $list ) );
+			$rows[]           = array( 'page' => 'Series list' . ( $church ? ' (' . $church->name . ')' : '' ), 'result' => $sql_problem ? 'FAIL: ' . $sql_problem : 'ok: ' . $names, 'url' => '' );
+		}
+
 		WP_CLI\Utils\format_items( 'table', $rows, array( 'page', 'result', 'url' ) );
 
 		if ( $failed ) {
