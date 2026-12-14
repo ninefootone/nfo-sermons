@@ -120,3 +120,7 @@
 :where(.nfo-single-description > :last-child, .nfo-single-topics, .nfo-single-back) { margin-bottom: 0; }
 :where(.nfo-single-back) { margin-top: 16px; }
 :where(.nfo-single-back a) { text-decoration: none; font-weight: 600; }
+
+/* Series list filter: fields side by side (they wrap on small screens). */
+:where(.nfo-series-filter .nfo-filter-search) { flex-basis: 220px; }
+:where(.nfo-series-filter .nfo-filter-actions) { flex: 0 0 auto; align-self: flex-end; min-height: 44px; }
