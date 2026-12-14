@@ -261,6 +261,7 @@ function nfo_sermons_series_list_shortcode( $atts ) {
 			'church'            => '',
 			'columns'           => 3,
 			'search_label'      => __( 'Search series', 'nfo-sermons' ),
+			'search_placeholder' => __( 'Series title…', 'nfo-sermons' ),
 			'book_label'        => __( 'Bible book', 'nfo-sermons' ),
 			'reset'             => __( 'Reset', 'nfo-sermons' ),
 			'empty'             => __( 'No series found.', 'nfo-sermons' ),
@@ -291,7 +292,7 @@ function nfo_sermons_series_list_shortcode( $atts ) {
 		$html .= '<form class="nfo-filter nfo-series-filter" method="get" action="' . esc_url( $base ) . '" role="search">';
 		if ( in_array( 'search', $fields, true ) ) {
 			$html .= '<div class="nfo-filter-field nfo-filter-search"><label for="nfo-series-q">' . esc_html( $atts['search_label'] ) . '</label>'
-				. '<input type="search" id="nfo-series-q" name="series_q" value="' . esc_attr( $values['q'] ) . '"></div>';
+				. '<input type="search" id="nfo-series-q" name="series_q" value="' . esc_attr( $values['q'] ) . '" placeholder="' . esc_attr( $atts['search_placeholder'] ) . '"></div>';
 		}
 		$books = in_array( 'book', $fields, true ) ? nfo_sermons_series_filter_books() : array();
 		if ( $books ) { // No books chosen on any series yet: no empty dropdown.

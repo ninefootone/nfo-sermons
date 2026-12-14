@@ -107,7 +107,9 @@ function nfo_sermons_download_url( $post_id, $i ) {
  *                  audio        the main audio file
  *                  audio_extra  extra audio files 2-4
  *                  downloads    downloads 1-4
- *   audio_label  text for the main audio link (default "Download")
+ *   audio_label  text for the main audio link (default "Audio")
+ *   heading      small label above the links, e.g. "Downloads" (default none;
+ *                not shown when there is nothing to download)
  *   icon         yes (default): headphones for audio, a page for documents
  *                arrow: a download arrow for everything | no: none
  *   layout       list (default, one per line) | inline (side by side)
@@ -123,7 +125,8 @@ function nfo_sermons_downloads_shortcode( $atts ) {
 	$atts = shortcode_atts(
 		array(
 			'show'        => 'audio,audio_extra,downloads',
-			'audio_label' => __( 'Download', 'nfo-sermons' ),
+			'audio_label' => __( 'Audio', 'nfo-sermons' ),
+			'heading'     => '',
 			'icon'        => 'yes',
 			'layout'      => 'list',
 			'separator'   => '',
@@ -166,7 +169,11 @@ function nfo_sermons_downloads_shortcode( $atts ) {
 	if ( 'no' !== $icon ) {
 		$class .= ' nfo-downloads-icons' . ( 'arrow' === $icon ? ' nfo-downloads-arrow' : '' );
 	}
-	$html  = '<ul class="' . esc_attr( $class ) . '">';
+	$html = '';
+	if ( '' !== (string) $atts['heading'] ) {
+		$html .= '<p class="nfo-downloads-heading">' . esc_html( $atts['heading'] ) . '</p>';
+	}
+	$html .= '<ul class="' . esc_attr( $class ) . '">';
 	$first = true;
 	foreach ( $items as $item ) {
 		list( $key, $url, $label, $type ) = $item;

@@ -375,5 +375,9 @@ function nfo_sermons_settings_page() {
  */
 function nfo_sermons_download_label( $post_id, $i ) {
 	$label = get_post_meta( $post_id, "nfo_sermon_download_{$i}_label", true );
-	return '' !== $label ? $label : (string) nfo_sermons_setting( "download_{$i}_label" );
+	if ( '' !== $label ) {
+		return $label;
+	}
+	$label = (string) nfo_sermons_setting( "download_{$i}_label" );
+	return '' !== $label ? $label : __( 'Download', 'nfo-sermons' ); // Never an empty link.
 }

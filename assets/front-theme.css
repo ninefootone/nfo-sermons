@@ -133,3 +133,6 @@
 :where(.nfo-series-pagination a.page-numbers:hover, .nfo-series-pagination a.page-numbers:focus) { color: var(--nfo-current); }
 :where(.nfo-series-pagination .page-numbers.current) { color: var(--nfo-current); }
 :where(.nfo-series-pagination .page-numbers.dots) { color: inherit; }
+
+/* [nfo_sermon_downloads heading="…"] */
+:where(.nfo-downloads-heading) { font-size: .75em; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; opacity: .6; }
