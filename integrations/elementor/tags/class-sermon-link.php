@@ -36,6 +36,8 @@ class NFO_Sermons_Tag_Sermon_Link extends Data_Tag {
 			$options[ "term_$tax" ] = sprintf( __( '%s page (first)', 'nfo-sermons' ), $label );
 		}
 
+		$options['current_term'] = __( 'This series / speaker page (archive or series list)', 'nfo-sermons' );
+
 		$this->add_control(
 			'source',
 			array(
@@ -48,6 +50,12 @@ class NFO_Sermons_Tag_Sermon_Link extends Data_Tag {
 	}
 
 	public function get_value( array $options = array() ) {
+		$source = ( (string) $this->get_settings( 'source' ) ?: 'audio' );
+		if ( 'current_term' === $source ) {
+			$term = nfo_sermons_el_current_term();
+			$url  = $term ? get_term_link( $term ) : '';
+			return ( ! $url || is_wp_error( $url ) ) ? '' : esc_url( $url );
+		}
 		$post_id = get_the_ID();
 		if ( ! $post_id ) {
 			return '';

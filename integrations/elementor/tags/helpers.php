@@ -113,6 +113,17 @@ function nfo_sermons_el_terms( $post_id, $taxonomy ) {
  * object per item there).
  */
 function nfo_sermons_el_current_term() {
-	$term = apply_filters( 'nfo_sermons_elementor_current_term', nfo_sermons_page_object() );
+	// Inside [nfo_series_list]: the series being drawn.
+	$term = nfo_sermons_current_list_term() ?: nfo_sermons_page_object();
+	// In the Elementor editor (e.g. designing a series card) there is no
+	// series yet: preview with the latest one so the tags show something.
+	if ( ! $term instanceof WP_Term && class_exists( '\Elementor\Plugin' ) ) {
+		$elementor = \Elementor\Plugin::instance();
+		if ( ( $elementor->editor && $elementor->editor->is_edit_mode() ) || ( $elementor->preview && $elementor->preview->is_preview_mode() ) ) {
+			$latest = nfo_sermons_latest_series_id();
+			$term   = $latest ? get_term( $latest, 'series' ) : null;
+		}
+	}
+	$term = apply_filters( 'nfo_sermons_elementor_current_term', $term );
 	return $term instanceof WP_Term ? $term : null;
 }

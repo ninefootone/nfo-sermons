@@ -108,6 +108,13 @@ class NFO_Sermons_Selftest_Command {
 			$rows[]           = array( 'page' => 'Series list' . ( $church ? ' (' . $church->name . ')' : '' ), 'result' => $sql_problem ? 'FAIL: ' . $sql_problem : 'ok: ' . $names, 'url' => '' );
 		}
 
+		// The series list shortcode, drawn directly.
+		$wpdb->last_error = '';
+		$out              = do_shortcode( '[nfo_series_list per_page="3"]' );
+		$sql_problem      = $wpdb->last_error;
+		$failed          += $sql_problem ? 1 : 0;
+		$rows[]           = array( 'page' => 'Series list shortcode', 'result' => $sql_problem ? 'FAIL: ' . $sql_problem : 'ok (' . substr_count( $out, 'nfo-series-item' ) . ' cards)', 'url' => '' );
+
 		WP_CLI\Utils\format_items( 'table', $rows, array( 'page', 'result', 'url' ) );
 
 		if ( $failed ) {

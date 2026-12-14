@@ -89,3 +89,12 @@ body.nfo-filtered .nfo-hide-when-filtered {
 .nfo-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .4em 1em; }
 .nfo-sermon { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 24px; }
 .nfo-single-video iframe { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+
+/* [nfo_series_list]: grid structure only (looks come from the theme or base styles). */
+.nfo-series-list .nfo-series-filter{margin:0 0 24px}
+.nfo-series-featured{margin:0 0 32px}
+.nfo-series-grid{display:grid;grid-template-columns:repeat(var(--nfo-columns,3),minmax(0,1fr));gap:24px}
+@media (max-width:1024px){.nfo-series-grid{grid-template-columns:repeat(min(var(--nfo-columns,3),2),minmax(0,1fr))}}
+@media (max-width:767px){.nfo-series-grid{grid-template-columns:1fr}}
+.nfo-series-card-image img{display:block;width:100%;height:auto}
+.nfo-series-pagination{margin:32px 0 0;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}

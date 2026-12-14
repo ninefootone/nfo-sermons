@@ -63,3 +63,250 @@ function nfo_sermons_latest_series_id( $church = null ) {
 	$ids = get_terms( nfo_sermons_series_list_args( $church, array( 'number' => 1, 'fields' => 'ids' ) ) );
 	return ( is_wp_error( $ids ) || ! $ids ) ? 0 : (int) $ids[0];
 }
+
+/* ------------------------------------------------------------------------
+ * Filtering: ?series_q= (name) and ?series_book= (Bible book slug)
+ * --------------------------------------------------------------------- */
+
+/**
+ * The series list filter values from the address, cleaned.
+ *
+ * @return array{q:string,book:string}
+ */
+function nfo_sermons_series_filter_values() {
+	// phpcs:disable WordPress.Security.NonceVerification -- read-only GET filter.
+	return array(
+		'q'    => isset( $_GET['series_q'] ) ? trim( sanitize_text_field( wp_unslash( $_GET['series_q'] ) ) ) : '',
+		'book' => isset( $_GET['series_book'] ) ? sanitize_title( wp_unslash( $_GET['series_book'] ) ) : '',
+	);
+	// phpcs:enable
+}
+
+/**
+ * Series that cover a Bible book: chosen by hand on the series screen, or
+ * containing a talk on that book (so older series with no books set are
+ * still found).
+ *
+ * @return int[]
+ */
+function nfo_sermons_series_ids_for_book( $book_slug ) {
+	$book = taxonomy_exists( 'nfo_book' ) ? get_term_by( 'slug', $book_slug, 'nfo_book' ) : false;
+	if ( ! $book ) {
+		return array();
+	}
+	$ids = get_terms( array( 'taxonomy' => 'series', 'hide_empty' => false, 'fields' => 'ids', 'meta_key' => 'nfo_series_book_id', 'meta_value' => (string) $book->term_id ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
+	$ids = is_wp_error( $ids ) ? array() : $ids;
+
+	$talks = get_posts(
+		array(
+			'post_type'      => NFO_SERMON_POST_TYPE,
+			'post_status'    => 'publish',
+			'posts_per_page' => -1,
+			'fields'         => 'ids',
+			'no_found_rows'  => true,
+			'tax_query'      => array( array( 'taxonomy' => 'nfo_book', 'terms' => (int) $book->term_id, 'include_children' => false ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
+		)
+	);
+	if ( $talks ) {
+		$from_talks = wp_get_object_terms( $talks, 'series', array( 'fields' => 'ids' ) );
+		$ids        = array_merge( $ids, is_wp_error( $from_talks ) ? array() : $from_talks );
+	}
+	return array_values( array_unique( array_map( 'intval', $ids ) ) );
+}
+
+/**
+ * Bible books worth offering in the series filter: books with talks, plus
+ * books chosen on a series. Bible order.
+ *
+ * @return WP_Term[]
+ */
+function nfo_sermons_series_filter_books() {
+	if ( ! taxonomy_exists( 'nfo_book' ) ) {
+		return array();
+	}
+	$books = get_terms( array( 'taxonomy' => 'nfo_book', 'hide_empty' => false, 'meta_key' => 'nfo_book_number', 'orderby' => 'meta_value_num', 'order' => 'ASC' ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
+	if ( is_wp_error( $books ) ) {
+		return array();
+	}
+	global $wpdb;
+	$chosen = array_map( 'intval', $wpdb->get_col( "SELECT DISTINCT meta_value FROM {$wpdb->termmeta} WHERE meta_key = 'nfo_series_book_id'" ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	return array_values( array_filter( $books, static fn( $b ) => $b->count > 0 || in_array( (int) $b->term_id, $chosen, true ) ) );
+}
+
+/* ------------------------------------------------------------------------
+ * The term being drawn inside [nfo_series_list]
+ * --------------------------------------------------------------------- */
+
+function nfo_sermons_current_list_term( $set = null ) {
+	static $term = null;
+	if ( func_num_args() ) {
+		$term = $set instanceof WP_Term ? $set : null;
+	}
+	return $term;
+}
+
+/* ------------------------------------------------------------------------
+ * [nfo_series_list]
+ * --------------------------------------------------------------------- */
+
+/**
+ * One series card. With an Elementor template ID, that template is drawn
+ * with this series as "the current series" (the plugin's dynamic tags read
+ * it). Otherwise a plain card: image, name, Bible books.
+ */
+function nfo_sermons_series_card( WP_Term $series, $template_id = 0 ) {
+	if ( $template_id && class_exists( '\Elementor\Plugin' ) ) {
+		nfo_sermons_current_list_term( $series );
+		$html = \Elementor\Plugin::instance()->frontend->get_builder_content_for_display( (int) $template_id, true );
+		nfo_sermons_current_list_term( null );
+		return '<div class="nfo-series-item">' . $html . '</div>';
+	}
+
+	$url   = get_term_link( $series );
+	$url   = is_wp_error( $url ) ? '' : $url;
+	$image = (int) get_term_meta( $series->term_id, 'nfo_series_image', true );
+	$books = nfo_sermons_series_books_html( $series->term_id );
+	$html  = '<article class="nfo-series-item nfo-series-card">';
+	if ( $image ) {
+		$html .= '<a class="nfo-series-card-image" href="' . esc_url( $url ) . '">' . wp_get_attachment_image( $image, 'medium_large' ) . '</a>';
+	}
+	$html .= '<h3 class="nfo-series-card-title"><a href="' . esc_url( $url ) . '">' . esc_html( html_entity_decode( $series->name, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) . '</a></h3>';
+	if ( '' !== $books ) {
+		$html .= '<p class="nfo-series-card-books">' . $books . '</p>';
+	}
+	$html .= '</article>';
+
+	/**
+	 * Filters the plain series card (used when no template is given).
+	 */
+	return apply_filters( 'nfo_sermons_series_card_html', $html, $series );
+}
+
+/**
+ * [nfo_series_list]
+ *
+ *   template=""           Elementor template ID for each card (Loop Item)
+ *   featured="yes"        latest series on top (hidden while filtering)
+ *   featured_template=""  Elementor template ID for it (default: template)
+ *   per_page="12"
+ *   filter="yes"          "no" turns the filter off (small sites)
+ *   filter_fields="search,book"
+ *   church=""             church slug, to list only its series (+ all-church ones)
+ *   columns="3"           grid columns on wide screens
+ */
+function nfo_sermons_series_list_shortcode( $atts ) {
+	$atts = shortcode_atts(
+		array(
+			'template'          => 0,
+			'featured'          => 'yes',
+			'featured_template' => 0,
+			'per_page'          => 12,
+			'filter'            => 'yes',
+			'filter_fields'     => 'search,book',
+			'church'            => '',
+			'columns'           => 3,
+			'search_label'      => __( 'Search series', 'nfo-sermons' ),
+			'book_label'        => __( 'Bible book', 'nfo-sermons' ),
+			'reset'             => __( 'Reset', 'nfo-sermons' ),
+			'empty'             => __( 'No series found.', 'nfo-sermons' ),
+		),
+		$atts,
+		'nfo_series_list'
+	);
+	nfo_sermons_enqueue_front();
+
+	$church = null;
+	if ( '' !== $atts['church'] && taxonomy_exists( 'nfo_church' ) ) {
+		$church = get_term_by( 'slug', sanitize_title( $atts['church'] ), 'nfo_church' ) ?: null;
+	}
+
+	$values    = nfo_sermons_series_filter_values();
+	$filtering = '' !== $values['q'] || '' !== $values['book'];
+	$per_page  = max( 1, (int) $atts['per_page'] );
+	// phpcs:ignore WordPress.Security.NonceVerification -- read-only.
+	$page     = isset( $_GET['series_page'] ) ? max( 1, (int) $_GET['series_page'] ) : 1;
+	$template = (int) $atts['template'];
+	$html     = '<div class="nfo-series-list" style="--nfo-columns:' . max( 1, (int) $atts['columns'] ) . '">';
+
+	// Filter form.
+	if ( 'no' !== strtolower( (string) $atts['filter'] ) ) {
+		$fields = array_map( 'trim', explode( ',', strtolower( (string) $atts['filter_fields'] ) ) );
+		$base   = remove_query_arg( array( 'series_q', 'series_book', 'series_page' ) );
+		wp_enqueue_script( 'nfo-sermons-filter', plugins_url( 'assets/filter.js', NFO_SERMONS_FILE ), array(), NFO_SERMONS_VERSION, true );
+		$html .= '<form class="nfo-filter nfo-series-filter" method="get" action="' . esc_url( $base ) . '" role="search">';
+		if ( in_array( 'search', $fields, true ) ) {
+			$html .= '<div class="nfo-filter-field nfo-filter-search"><label for="nfo-series-q">' . esc_html( $atts['search_label'] ) . '</label>'
+				. '<input type="search" id="nfo-series-q" name="series_q" value="' . esc_attr( $values['q'] ) . '"></div>';
+		}
+		if ( in_array( 'book', $fields, true ) ) {
+			$html .= '<div class="nfo-filter-field nfo-filter-book"><label for="nfo-series-book">' . esc_html( $atts['book_label'] ) . '</label><select id="nfo-series-book" name="series_book"><option value="">' . esc_html__( 'All', 'nfo-sermons' ) . '</option>';
+			foreach ( nfo_sermons_series_filter_books() as $book ) {
+				$html .= '<option value="' . esc_attr( $book->slug ) . '"' . selected( $values['book'], $book->slug, false ) . '>' . esc_html( $book->name ) . '</option>';
+			}
+			$html .= '</select></div>';
+		}
+		$html .= '<div class="nfo-filter-actions"><button type="submit" class="nfo-filter-submit">' . esc_html__( 'Filter', 'nfo-sermons' ) . '</button>';
+		if ( $filtering ) {
+			$html .= ' <a class="nfo-filter-clear nfo-filter-reset" href="' . esc_url( $base ) . '">' . esc_html( $atts['reset'] ) . '</a>';
+		}
+		$html .= '</div></form>';
+	}
+
+	// Query.
+	$extra = array();
+	if ( '' !== $values['q'] ) {
+		$extra['name__like'] = $values['q'];
+	}
+	if ( '' !== $values['book'] ) {
+		$extra['include'] = nfo_sermons_series_ids_for_book( $values['book'] ) ?: array( PHP_INT_MAX ); // No match = nothing.
+	}
+
+	$featured_id = 0;
+	if ( ! $filtering && 'no' !== strtolower( (string) $atts['featured'] ) ) {
+		$featured_id = nfo_sermons_latest_series_id( $church );
+		if ( $featured_id ) {
+			$extra['exclude'] = array( $featured_id );
+		}
+	}
+
+	$all   = get_terms( nfo_sermons_series_list_args( $church, $extra + array( 'fields' => 'ids' ) ) );
+	$total = is_wp_error( $all ) ? 0 : count( array_unique( $all ) );
+	$terms = get_terms( nfo_sermons_series_list_args( $church, $extra + array( 'number' => $per_page, 'offset' => ( $page - 1 ) * $per_page ) ) );
+	$terms = is_wp_error( $terms ) ? array() : $terms;
+
+	if ( $featured_id && 1 === $page ) {
+		$featured = get_term( $featured_id, 'series' );
+		if ( $featured instanceof WP_Term ) {
+			$html .= '<div class="nfo-series-featured">' . nfo_sermons_series_card( $featured, (int) $atts['featured_template'] ?: $template ) . '</div>';
+		}
+	}
+
+	if ( $terms ) {
+		$html .= '<div class="nfo-series-grid">';
+		foreach ( $terms as $term ) {
+			$html .= nfo_sermons_series_card( $term, $template );
+		}
+		$html .= '</div>';
+	} elseif ( $filtering || ! $featured_id ) {
+		$html .= '<p class="nfo-series-empty">' . esc_html( $atts['empty'] ) . '</p>';
+	}
+
+	// Pagination.
+	$pages = (int) ceil( $total / $per_page );
+	if ( $pages > 1 ) {
+		$links = paginate_links(
+			array(
+				'base'      => add_query_arg( 'series_page', '%#%' ),
+				'format'    => '',
+				'current'   => $page,
+				'total'     => $pages,
+				'prev_text' => __( '« Previous', 'nfo-sermons' ),
+				'next_text' => __( 'Next »', 'nfo-sermons' ),
+			)
+		);
+		$html .= '<nav class="nfo-series-pagination" aria-label="' . esc_attr__( 'Series pages', 'nfo-sermons' ) . '">' . $links . '</nav>';
+	}
+
+	return $html . '</div>';
+}
+add_shortcode( 'nfo_series_list', 'nfo_sermons_series_list_shortcode' );
