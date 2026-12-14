@@ -180,3 +180,35 @@ function nfo_sermons_downloads_shortcode( $atts ) {
 	return $html . '</ul>';
 }
 add_shortcode( 'nfo_sermon_downloads', 'nfo_sermons_downloads_shortcode' );
+
+/**
+ * [nfo_series_books] – the Bible books set on a series, e.g. "Romans, Galatians".
+ * Nothing when none are set, so a wrapper heading can be left out.
+ *
+ *   link="no|yes"   link each book to its archive (default no)
+ *   separator=", "
+ *   id=""           series term ID; default the series being viewed
+ */
+function nfo_sermons_series_books_shortcode( $atts ) {
+	$atts = shortcode_atts(
+		array(
+			'link'      => 'no',
+			'separator' => ', ',
+			'id'        => 0,
+		),
+		$atts,
+		'nfo_series_books'
+	);
+
+	$series_id = (int) $atts['id'];
+	if ( ! $series_id ) {
+		$term      = get_queried_object();
+		$series_id = ( $term instanceof WP_Term && 'series' === $term->taxonomy ) ? (int) $term->term_id : 0;
+	}
+	if ( ! $series_id ) {
+		return '';
+	}
+	$html = nfo_sermons_series_books_html( $series_id, 'yes' === strtolower( (string) $atts['link'] ), (string) $atts['separator'] );
+	return '' === $html ? '' : '<span class="nfo-series-books">' . $html . '</span>';
+}
+add_shortcode( 'nfo_series_books', 'nfo_sermons_series_books_shortcode' );

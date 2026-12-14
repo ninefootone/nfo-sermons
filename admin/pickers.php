@@ -271,6 +271,82 @@ add_action( 'created_series', 'nfo_sermons_save_series_churches' );
 add_action( 'edited_series', 'nfo_sermons_save_series_churches' );
 
 /* ------------------------------------------------------------------------
+ * Series admin screens: Bible books (set by hand, e.g. before any talks)
+ * --------------------------------------------------------------------- */
+
+function nfo_sermons_series_books_chips( $series_id ) {
+	nfo_sermons_picker_nonce();
+	$all = get_terms( array( 'taxonomy' => 'nfo_book', 'hide_empty' => false, 'meta_key' => 'nfo_book_number', 'orderby' => 'meta_value_num', 'order' => 'ASC' ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
+	?>
+	<div class="nfo-chips" data-name="nfo_series_books[]" data-sortable="0">
+		<input type="hidden" name="nfo_series_books_present" value="1">
+		<ul class="nfo-chips-list">
+			<?php foreach ( $series_id ? nfo_sermons_series_books( $series_id ) : array() as $book ) : ?>
+				<li class="nfo-chip">
+					<span class="nfo-chip-name"><?php echo esc_html( nfo_sermons_decoded_name( $book ) ); ?></span>
+					<input type="hidden" name="nfo_series_books[]" value="<?php echo esc_attr( nfo_sermons_decoded_name( $book ) ); ?>">
+					<button type="button" class="nfo-chip-up" aria-label="<?php esc_attr_e( 'Move earlier', 'nfo-sermons' ); ?>">↑</button>
+					<button type="button" class="nfo-chip-remove" aria-label="<?php esc_attr_e( 'Remove', 'nfo-sermons' ); ?>">×</button>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<input type="text" class="nfo-chips-input" list="nfo-list-series-books" placeholder="<?php esc_attr_e( 'Type a book, then Enter', 'nfo-sermons' ); ?>" autocomplete="off">
+		<datalist id="nfo-list-series-books">
+			<?php foreach ( is_wp_error( $all ) ? array() : $all as $term ) : ?>
+				<option value="<?php echo esc_attr( nfo_sermons_decoded_name( $term ) ); ?>"></option>
+			<?php endforeach; ?>
+		</datalist>
+		<p class="description"><?php esc_html_e( 'Optional. The books this series covers, e.g. before any talks are added. Shown in Bible order.', 'nfo-sermons' ); ?></p>
+	</div>
+	<?php
+}
+
+add_action(
+	'series_add_form_fields',
+	static function () {
+		if ( ! taxonomy_exists( 'nfo_book' ) ) {
+			return;
+		}
+		echo '<div class="form-field nfo-term-field"><label>' . esc_html__( 'Bible books', 'nfo-sermons' ) . '</label>';
+		nfo_sermons_series_books_chips( 0 );
+		echo '</div>';
+	}
+);
+add_action(
+	'series_edit_form_fields',
+	static function ( $term ) {
+		if ( ! taxonomy_exists( 'nfo_book' ) ) {
+			return;
+		}
+		echo '<tr class="form-field nfo-term-field"><th scope="row">' . esc_html__( 'Bible books', 'nfo-sermons' ) . '</th><td>';
+		nfo_sermons_series_books_chips( $term->term_id );
+		echo '</td></tr>';
+	}
+);
+
+function nfo_sermons_save_series_books( $term_id ) {
+	if ( empty( $_POST['nfo_series_books_present'] ) || ! isset( $_POST[ NFO_SERMONS_PICKER_NONCE ] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST[ NFO_SERMONS_PICKER_NONCE ] ) ), NFO_SERMONS_PICKER_NONCE ) ) {
+		return;
+	}
+	if ( ! current_user_can( 'edit_term', $term_id ) ) {
+		return;
+	}
+	$ids = array();
+	foreach ( isset( $_POST['nfo_series_books'] ) ? (array) wp_unslash( $_POST['nfo_series_books'] ) : array() as $name ) {
+		// Only the 66 books; "Rom" or "1 Cor" are understood.
+		foreach ( nfo_sermons_parse_books( sanitize_text_field( (string) $name ) ) as $book ) {
+			$term = get_term_by( 'slug', sanitize_title( $book ), 'nfo_book' );
+			if ( $term ) {
+				$ids[] = (int) $term->term_id;
+			}
+		}
+	}
+	nfo_sermons_set_series_books( $term_id, $ids );
+}
+add_action( 'created_series', 'nfo_sermons_save_series_books' );
+add_action( 'edited_series', 'nfo_sermons_save_series_books' );
+
+/* ------------------------------------------------------------------------
  * Assets
  * --------------------------------------------------------------------- */
 
@@ -284,5 +360,20 @@ add_action(
 		wp_enqueue_media();
 		wp_enqueue_style( 'nfo-sermons-pickers', plugins_url( 'assets/pickers.css', NFO_SERMONS_FILE ), array(), NFO_SERMONS_VERSION );
 		wp_enqueue_script( 'nfo-sermons-pickers', plugins_url( 'assets/pickers.js', NFO_SERMONS_FILE ), array( 'media-editor' ), NFO_SERMONS_VERSION, true );
+	}
+);
+
+// Series term screens: the Bible books chips.
+add_action(
+	'admin_enqueue_scripts',
+	static function ( $hook ) {
+		$screen = get_current_screen();
+		if ( ! $screen || 'series' !== $screen->taxonomy || ! in_array( $hook, array( 'edit-tags.php', 'term.php' ), true ) ) {
+			return;
+		}
+		wp_enqueue_style( 'nfo-sermons-pickers', plugins_url( 'assets/pickers.css', NFO_SERMONS_FILE ), array(), NFO_SERMONS_VERSION );
+		wp_enqueue_script( 'nfo-sermons-pickers', plugins_url( 'assets/pickers.js', NFO_SERMONS_FILE ), array( 'jquery' ), NFO_SERMONS_VERSION, true );
+		// The "Add New" form is sent by Ajax and then cleared: clear the chips too.
+		wp_add_inline_script( 'nfo-sermons-pickers', "jQuery(document).ajaxSuccess(function(e,x,o){if(o&&typeof o.data==='string'&&o.data.indexOf('action=add-tag')!==-1){jQuery('#addtag .nfo-chips-list').empty();}});" );
 	}
 );

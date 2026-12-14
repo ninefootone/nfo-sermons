@@ -123,3 +123,52 @@ function nfo_sermons_pickable_churches( array $keep_ids = array() ) {
 		)
 	);
 }
+
+/**
+ * A series' Bible books, chosen by hand on the series screen (never worked
+ * out from its talks), in Bible order.
+ *
+ * @return WP_Term[]
+ */
+function nfo_sermons_series_books( $series_id ) {
+	if ( ! taxonomy_exists( 'nfo_book' ) ) {
+		return array();
+	}
+	$books = array();
+	foreach ( get_term_meta( (int) $series_id, 'nfo_series_book_id' ) as $book_id ) {
+		$book = get_term( (int) $book_id, 'nfo_book' );
+		if ( $book && ! is_wp_error( $book ) ) {
+			$books[ $book->term_id ] = $book;
+		}
+	}
+	$books = array_values( $books );
+	usort( $books, static fn( $a, $b ) => (int) get_term_meta( $a->term_id, 'nfo_book_number', true ) <=> (int) get_term_meta( $b->term_id, 'nfo_book_number', true ) );
+	return $books;
+}
+
+/**
+ * Replace a series' Bible books (one meta row per book).
+ */
+function nfo_sermons_set_series_books( $series_id, array $book_ids ) {
+	delete_term_meta( $series_id, 'nfo_series_book_id' );
+	foreach ( array_unique( array_filter( array_map( 'intval', $book_ids ) ) ) as $book_id ) {
+		add_term_meta( $series_id, 'nfo_series_book_id', (string) $book_id );
+	}
+}
+
+/**
+ * The series' books as escaped HTML: "Romans, Galatians", plain or linked
+ * to each book's archive. '' when none are set.
+ */
+function nfo_sermons_series_books_html( $series_id, $link = false, $separator = ', ' ) {
+	$parts = array();
+	foreach ( nfo_sermons_series_books( $series_id ) as $book ) {
+		$name = esc_html( html_entity_decode( $book->name, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+		if ( $link ) {
+			$url  = get_term_link( $book );
+			$name = is_wp_error( $url ) ? $name : '<a href="' . esc_url( $url ) . '">' . $name . '</a>';
+		}
+		$parts[] = $name;
+	}
+	return implode( esc_html( $separator ), $parts );
+}
