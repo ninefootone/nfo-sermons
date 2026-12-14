@@ -41,6 +41,7 @@ class NFO_Sermons_Tag_Term_Field extends Tag {
 					'count'       => __( 'Number of sermons', 'nfo-sermons' ),
 					'role'        => __( 'Speaker role', 'nfo-sermons' ),
 					'churches'    => __( 'Series churches', 'nfo-sermons' ),
+					'books'       => __( 'Series Bible books', 'nfo-sermons' ),
 					'time'        => __( 'Service usual time', 'nfo-sermons' ),
 				),
 				'default' => 'name',
@@ -53,6 +54,25 @@ class NFO_Sermons_Tag_Term_Field extends Tag {
 				'type'      => Controls_Manager::TEXT,
 				'default'   => 'j F Y',
 				'condition' => array( 'field' => 'latest' ),
+			)
+		);
+		$this->add_control(
+			'books_link',
+			array(
+				'label'        => __( 'Link to each book', 'nfo-sermons' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'return_value' => 'yes',
+				'default'      => '',
+				'condition'    => array( 'field' => 'books' ),
+			)
+		);
+		$this->add_control(
+			'books_separator',
+			array(
+				'label'     => __( 'Separator', 'nfo-sermons' ),
+				'type'      => Controls_Manager::TEXT,
+				'default'   => ', ',
+				'condition' => array( 'field' => 'books' ),
 			)
 		);
 	}
@@ -88,6 +108,11 @@ class NFO_Sermons_Tag_Term_Field extends Tag {
 			case 'time':
 				$value = get_term_meta( $term->term_id, 'nfo_service_time', true );
 				break;
+			case 'books':
+				// Set by hand on the series screen; nothing when empty.
+				$separator = $this->get_settings( 'books_separator' );
+				echo nfo_sermons_series_books_html( $term->term_id, 'yes' === $this->get_settings( 'books_link' ), null === $separator ? ', ' : (string) $separator ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in helper.
+				return;
 			case 'churches':
 				$names = array();
 				foreach ( get_term_meta( $term->term_id, 'nfo_church_id' ) as $church_id ) {

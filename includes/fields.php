@@ -83,6 +83,7 @@ function nfo_sermons_term_fields() {
 			'nfo_church_id'      => array( 'type' => 'id', 'label' => __( 'Churches', 'nfo-sermons' ), 'multiple' => true ),
 			'nfo_series_image'   => array( 'type' => 'id', 'label' => __( 'Series image', 'nfo-sermons' ) ),
 			'nfo_series_image_plain' => array( 'type' => 'id', 'label' => __( 'Background image (no text)', 'nfo-sermons' ) ),
+			'nfo_series_book_id' => array( 'type' => 'id', 'label' => __( 'Bible books', 'nfo-sermons' ), 'multiple' => true ),
 			'latest_sermon_date' => $latest,
 		),
 		'nfo_speaker' => array(
