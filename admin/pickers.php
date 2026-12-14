@@ -346,6 +346,34 @@ function nfo_sermons_save_series_books( $term_id ) {
 add_action( 'created_series', 'nfo_sermons_save_series_books' );
 add_action( 'edited_series', 'nfo_sermons_save_series_books' );
 
+/* Series admin screens: "Feature on the series list" tick box. */
+add_action(
+	'series_add_form_fields',
+	static function () {
+		nfo_sermons_picker_nonce();
+		echo '<div class="form-field nfo-term-field"><input type="hidden" name="nfo_series_featured_present" value="1"><label><input type="checkbox" name="nfo_series_featured" value="1"> ' . esc_html__( 'Feature on the series list', 'nfo-sermons' ) . '</label><p class="description">' . esc_html__( 'Shown at the top of the series list. If several are ticked, the one preached most recently.', 'nfo-sermons' ) . '</p></div>';
+	}
+);
+add_action(
+	'series_edit_form_fields',
+	static function ( $term ) {
+		nfo_sermons_picker_nonce();
+		echo '<tr class="form-field nfo-term-field"><th scope="row">' . esc_html__( 'Featured', 'nfo-sermons' ) . '</th><td><input type="hidden" name="nfo_series_featured_present" value="1"><label><input type="checkbox" name="nfo_series_featured" value="1" ' . checked( '1', get_term_meta( $term->term_id, 'nfo_series_featured', true ), false ) . '> ' . esc_html__( 'Feature on the series list', 'nfo-sermons' ) . '</label><p class="description">' . esc_html__( 'Shown at the top of the series list. If several are ticked, the one preached most recently.', 'nfo-sermons' ) . '</p></td></tr>';
+	}
+);
+
+function nfo_sermons_save_series_featured( $term_id ) {
+	if ( empty( $_POST['nfo_series_featured_present'] ) || ! isset( $_POST[ NFO_SERMONS_PICKER_NONCE ] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST[ NFO_SERMONS_PICKER_NONCE ] ) ), NFO_SERMONS_PICKER_NONCE ) ) {
+		return;
+	}
+	if ( ! current_user_can( 'edit_term', $term_id ) ) {
+		return;
+	}
+	update_term_meta( $term_id, 'nfo_series_featured', empty( $_POST['nfo_series_featured'] ) ? '' : '1' );
+}
+add_action( 'created_series', 'nfo_sermons_save_series_featured' );
+add_action( 'edited_series', 'nfo_sermons_save_series_featured' );
+
 /* ------------------------------------------------------------------------
  * Assets
  * --------------------------------------------------------------------- */

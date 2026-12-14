@@ -64,6 +64,31 @@ function nfo_sermons_latest_series_id( $church = null ) {
 	return ( is_wp_error( $ids ) || ! $ids ) ? 0 : (int) $ids[0];
 }
 
+/**
+ * The series to feature: of the series ticked "Feature on the series
+ * list", the most recently preached; if none are ticked, the latest series.
+ *
+ * @param WP_Term|int|null $church See nfo_sermons_series_list_args().
+ */
+function nfo_sermons_featured_series_id( $church = null ) {
+	$ids = get_terms(
+		nfo_sermons_series_list_args(
+			$church,
+			array(
+				'number'     => 1,
+				'fields'     => 'ids',
+				'hide_empty' => false, // A ticked series is shown even before its first talk.
+				'meta_key'   => 'nfo_series_featured', // phpcs:ignore WordPress.DB.SlowDBQuery
+				'meta_value' => '1', // phpcs:ignore WordPress.DB.SlowDBQuery
+			)
+		)
+	);
+	if ( ! is_wp_error( $ids ) && $ids ) {
+		return (int) $ids[0];
+	}
+	return nfo_sermons_latest_series_id( $church );
+}
+
 /* ------------------------------------------------------------------------
  * Filtering: ?series_q= (name) and ?series_book= (Bible book slug)
  * --------------------------------------------------------------------- */
@@ -186,7 +211,9 @@ function nfo_sermons_series_card( WP_Term $series, $template_id = 0 ) {
  * [nfo_series_list]
  *
  *   template=""           Elementor template ID for each card (Loop Item)
- *   featured="yes"        latest series on top (hidden while filtering)
+ *   featured="yes"        featured series on top (hidden while filtering): a series
+ *                         ID, else the ticked "Feature" series most recently
+ *                         preached, else the latest series. "no" = one grid.
  *   featured_template=""  Elementor template ID for it (default: template)
  *   per_page="12"
  *   filter="yes"          "no" turns the filter off (small sites)
@@ -263,7 +290,7 @@ function nfo_sermons_series_list_shortcode( $atts ) {
 
 	$featured_id = 0;
 	if ( ! $filtering && 'no' !== strtolower( (string) $atts['featured'] ) ) {
-		$featured_id = nfo_sermons_latest_series_id( $church );
+		$featured_id = ctype_digit( (string) $atts['featured'] ) ? (int) $atts['featured'] : nfo_sermons_featured_series_id( $church );
 		if ( $featured_id ) {
 			$extra['exclude'] = array( $featured_id );
 		}
