@@ -58,7 +58,12 @@ function nfo_sermons_register_acf_groups() {
 			'nfo_series_image_plain' => array( 'type' => 'image', 'instructions' => __( 'Optional. The same artwork without text, for use as a background.', 'nfo-sermons' ) ),
 		),
 		'nfo_speaker' => array( 'nfo_speaker_photo' => array( 'type' => 'image' ), 'nfo_speaker_role' => array() ),
-		'nfo_church'  => array( 'nfo_church_archived' => array( 'instructions' => __( 'Hides this church from the sermon edit screen and front-end filters. Its sermons and church page stay.', 'nfo-sermons' ) ) ),
+		'nfo_church'  => array(
+			'nfo_church_archived'     => array( 'instructions' => __( 'Hides this church from the sermon edit screen and front-end filters. Its sermons and church page stay.', 'nfo-sermons' ) ),
+			'nfo_podcast_title'       => array( 'instructions' => __( 'This church\'s own podcast feed. Blank: the site podcast title plus the church name.', 'nfo-sermons' ) ),
+			'nfo_podcast_description' => array( 'type' => 'textarea', 'rows' => 3, 'instructions' => __( 'Blank: the site podcast description.', 'nfo-sermons' ) ),
+			'nfo_podcast_artwork'     => array( 'type' => 'image', 'instructions' => __( 'Square, 1400–3000px. Blank: the site podcast artwork.', 'nfo-sermons' ) ),
+		),
 		'nfo_service' => array( 'nfo_service_time' => array( 'instructions' => __( 'Used as the sermon time when a sermon has none.', 'nfo-sermons' ) ) ),
 	);
 	$term_fields = nfo_sermons_term_fields();

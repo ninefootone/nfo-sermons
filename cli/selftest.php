@@ -115,6 +115,21 @@ class NFO_Sermons_Selftest_Command {
 		$failed          += $sql_problem ? 1 : 0;
 		$rows[]           = array( 'page' => 'Series list shortcode', 'result' => $sql_problem ? 'FAIL: ' . $sql_problem : 'ok (' . substr_count( $out, 'nfo-series-item' ) . ' cards)', 'url' => '' );
 
+		// Podcast feed: built directly, then read back as XML.
+		if ( function_exists( 'nfo_sermons_podcast_build' ) && nfo_sermons_podcast_enabled() ) {
+			$wpdb->last_error = '';
+			$feed             = nfo_sermons_podcast_build();
+			$problem          = $wpdb->last_error;
+			if ( ! $problem ) {
+				$prev = libxml_use_internal_errors( true );
+				$xml  = simplexml_load_string( $feed );
+				$problem = $xml ? '' : 'not valid XML: ' . ( libxml_get_errors()[0]->message ?? '' );
+				libxml_use_internal_errors( $prev );
+			}
+			$failed += $problem ? 1 : 0;
+			$rows[]   = array( 'page' => 'Podcast feed', 'result' => $problem ? 'FAIL: ' . trim( $problem ) : 'ok (' . count( $xml->channel->item ) . ' episodes)', 'url' => nfo_sermons_podcast_url() );
+		}
+
 		WP_CLI\Utils\format_items( 'table', $rows, array( 'page', 'result', 'url' ) );
 
 		if ( $failed ) {

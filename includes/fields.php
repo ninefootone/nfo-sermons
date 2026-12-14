@@ -63,6 +63,8 @@ function nfo_sermons_post_fields() {
 
 		// Set by the importer so a re-run updates instead of duplicating.
 		'nfo_import_source_id'       => array( 'type' => 'text', 'label' => __( 'Import source ID', 'nfo-sermons' ), 'auto' => true ),
+		// Episode ID kept from an old podcast feed (wp nfo-sermons podcast-ids).
+		'nfo_podcast_guid'           => array( 'type' => 'text', 'label' => __( 'Podcast episode ID', 'nfo-sermons' ), 'auto' => true ),
 	);
 
 	return $fields;
@@ -94,6 +96,9 @@ function nfo_sermons_term_fields() {
 		),
 		'nfo_church'  => array(
 			'nfo_church_archived' => array( 'type' => 'bool', 'label' => __( 'Archived', 'nfo-sermons' ) ),
+			'nfo_podcast_title'       => array( 'type' => 'text', 'label' => __( 'Podcast title', 'nfo-sermons' ) ),
+			'nfo_podcast_description' => array( 'type' => 'text', 'label' => __( 'Podcast description', 'nfo-sermons' ) ),
+			'nfo_podcast_artwork'     => array( 'type' => 'id', 'label' => __( 'Podcast artwork', 'nfo-sermons' ) ),
 			'latest_sermon_date'  => $latest,
 		),
 		'nfo_book'    => array(

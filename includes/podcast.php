@@ -1,0 +1,359 @@
+<?php
+/**
+ * Podcast feeds.
+ *
+ *   /feed/podcast/                    every church
+ *   /feed/podcast-church/{church}/    one church (multi-church sites)
+ *
+ * The same addresses as the church-podcast plugin, so sites moving from it
+ * keep their subscribers. Only a sermon's FIRST audio goes in, and sermons
+ * ticked "Leave out of the podcast" are left out.
+ *
+ * Episode IDs (<guid>) never change: the meta nfo_podcast_guid if set (kept
+ * from an old system so apps don't list episodes twice), else WordPress's
+ * own post GUID, which is fixed when the sermon is first saved.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+const NFO_SERMONS_PODCAST_RULES = '1'; // Bump when the rewrite rules below change.
+
+function nfo_sermons_podcast_enabled() {
+	return '1' === nfo_sermons_setting( 'podcast_enabled' );
+}
+
+/* ------------------------------------------------------------------------
+ * Addresses
+ * --------------------------------------------------------------------- */
+
+add_action(
+	'init',
+	static function () {
+		if ( ! nfo_sermons_podcast_enabled() ) {
+			return;
+		}
+		add_feed( 'podcast', 'nfo_sermons_podcast_render' );
+		add_rewrite_tag( '%nfo_podcast_church%', '([^/]+)' );
+		add_rewrite_rule( '^feed/podcast-church/([^/]+)/?$', 'index.php?feed=podcast&nfo_podcast_church=$matches[1]', 'top' );
+
+		if ( get_option( 'nfo_sermons_podcast_rules' ) !== NFO_SERMONS_PODCAST_RULES ) {
+			update_option( 'nfo_sermons_podcast_rules', NFO_SERMONS_PODCAST_RULES, true );
+			update_option( 'nfo_sermons_flush_rewrites', '1', true ); // Flushed later in this request (init 999).
+		}
+	},
+	20
+);
+
+function nfo_sermons_podcast_url( $church = null ) {
+	if ( $church instanceof WP_Term ) {
+		return home_url( user_trailingslashit( 'feed/podcast-church/' . $church->slug ) );
+	}
+	return home_url( user_trailingslashit( 'feed/podcast' ) );
+}
+
+/* ------------------------------------------------------------------------
+ * Old feed address → new feed (switching from another system)
+ * --------------------------------------------------------------------- */
+
+/**
+ * True when this request is for the old feed address in the settings: the
+ * same path, and every query value the old address has.
+ */
+function nfo_sermons_podcast_is_old_address( $request_uri ) {
+	$old = trim( (string) nfo_sermons_setting( 'podcast_old_url' ) );
+	if ( '' === $old ) {
+		return false;
+	}
+	$old_parts = wp_parse_url( $old );
+	$req_parts = wp_parse_url( $request_uri );
+	$old_path  = untrailingslashit( strtolower( $old_parts['path'] ?? '' ) );
+	$req_path  = untrailingslashit( strtolower( $req_parts['path'] ?? '' ) );
+	if ( '' === $old_path || $old_path !== $req_path ) {
+		return false;
+	}
+	parse_str( html_entity_decode( $old_parts['query'] ?? '' ), $want );
+	parse_str( $req_parts['query'] ?? '', $have );
+	foreach ( $want as $key => $value ) {
+		if ( ! isset( $have[ $key ] ) || (string) $have[ $key ] !== (string) $value ) {
+			return false;
+		}
+	}
+	return true;
+}
+
+add_action(
+	'parse_request',
+	static function () {
+		if ( ! nfo_sermons_podcast_enabled() || empty( $_SERVER['REQUEST_URI'] ) ) {
+			return;
+		}
+		if ( nfo_sermons_podcast_is_old_address( wp_unslash( $_SERVER['REQUEST_URI'] ) ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- compared only.
+			wp_redirect( nfo_sermons_podcast_url(), 301, 'NFO Sermons' ); // phpcs:ignore WordPress.Security.SafeRedirect -- our own feed.
+			exit;
+		}
+	},
+	0
+);
+
+/* ------------------------------------------------------------------------
+ * Channel settings: the church's own (term meta) over the site's
+ * --------------------------------------------------------------------- */
+
+/**
+ * @return array{title:string,description:string,author:string,email:string,artwork:string,category:string,subcategory:string,language:string,link:string}
+ */
+function nfo_sermons_podcast_channel( $church = null ) {
+	$site_title = (string) nfo_sermons_setting( 'podcast_title' );
+	$channel    = array(
+		'title'       => '' !== $site_title ? $site_title : html_entity_decode( get_bloginfo( 'name' ), ENT_QUOTES, 'UTF-8' ),
+		'description' => (string) nfo_sermons_setting( 'podcast_description' ),
+		'author'      => (string) nfo_sermons_setting( 'podcast_author' ),
+		'email'       => (string) nfo_sermons_setting( 'podcast_email' ),
+		'artwork'     => (int) nfo_sermons_setting( 'podcast_artwork' ),
+		'category'    => 'Religion & Spirituality',
+		'subcategory' => (string) nfo_sermons_setting( 'podcast_subcategory' ),
+		'language'    => (string) nfo_sermons_setting( 'podcast_language' ),
+		'link'        => (string) get_post_type_archive_link( NFO_SERMON_POST_TYPE ),
+	);
+
+	if ( $church instanceof WP_Term ) {
+		$title = (string) get_term_meta( $church->term_id, 'nfo_podcast_title', true );
+		$desc  = (string) get_term_meta( $church->term_id, 'nfo_podcast_description', true );
+		$art   = (int) get_term_meta( $church->term_id, 'nfo_podcast_artwork', true );
+		$channel['title']       = '' !== $title ? $title : $channel['title'] . ' – ' . html_entity_decode( $church->name, ENT_QUOTES, 'UTF-8' );
+		$channel['description'] = '' !== $desc ? $desc : $channel['description'];
+		$channel['artwork']     = $art ? $art : $channel['artwork'];
+		$link                   = get_term_link( $church );
+		$channel['link']        = is_wp_error( $link ) ? $channel['link'] : $link;
+	}
+
+	if ( '' === $channel['description'] ) {
+		$channel['description'] = $channel['title'];
+	}
+	if ( '' === $channel['author'] ) {
+		$channel['author'] = html_entity_decode( get_bloginfo( 'name' ), ENT_QUOTES, 'UTF-8' );
+	}
+	$channel['artwork'] = $channel['artwork'] ? (string) wp_get_attachment_image_url( $channel['artwork'], 'full' ) : '';
+
+	return apply_filters( 'nfo_sermons_podcast_channel', $channel, $church );
+}
+
+/* ------------------------------------------------------------------------
+ * Episodes
+ * --------------------------------------------------------------------- */
+
+/**
+ * The fixed episode ID for a sermon.
+ */
+function nfo_sermons_podcast_guid( WP_Post $post ) {
+	$kept = (string) get_post_meta( $post->ID, 'nfo_podcast_guid', true );
+	return '' !== $kept ? $kept : $post->guid;
+}
+
+/**
+ * MIME type from the file's extension; most sermons are MP3.
+ */
+function nfo_sermons_podcast_mime( $url ) {
+	$type = wp_check_filetype( (string) wp_parse_url( $url, PHP_URL_PATH ) );
+	return ( $type['type'] && 0 === strpos( $type['type'], 'audio/' ) ) ? $type['type'] : 'audio/mpeg';
+}
+
+/**
+ * Sermon IDs for a feed, newest first.
+ *
+ * @return int[]
+ */
+function nfo_sermons_podcast_post_ids( $church = null ) {
+	$limit = (int) nfo_sermons_setting( 'podcast_limit' );
+	$args  = array(
+		'post_type'        => NFO_SERMON_POST_TYPE,
+		'post_status'      => 'publish',
+		'posts_per_page'   => $limit > 0 ? $limit : -1,
+		'orderby'          => 'date',
+		'order'            => 'DESC',
+		'fields'           => 'ids',
+		'no_found_rows'    => true,
+		'suppress_filters' => true,
+		'meta_query'       => array( // phpcs:ignore WordPress.DB.SlowDBQuery
+			'relation' => 'AND',
+			array(
+				'relation' => 'OR',
+				array( 'key' => 'nfo_sermon_exclude_podcast', 'compare' => 'NOT EXISTS' ),
+				array( 'key' => 'nfo_sermon_exclude_podcast', 'value' => '1', 'compare' => '!=' ),
+			),
+			array(
+				'relation' => 'OR',
+				array( 'key' => 'nfo_sermon_audio_id', 'value' => array( '', '0' ), 'compare' => 'NOT IN' ),
+				array( 'key' => 'nfo_sermon_audiourl', 'value' => '', 'compare' => '!=' ),
+			),
+		),
+	);
+	if ( $church instanceof WP_Term ) {
+		$args['tax_query'] = array( array( 'taxonomy' => 'nfo_church', 'terms' => (int) $church->term_id, 'include_children' => false ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
+	}
+	return array_map( 'intval', get_posts( apply_filters( 'nfo_sermons_podcast_query_args', $args, $church ) ) );
+}
+
+/**
+ * One episode's values, or null when it has no first audio.
+ */
+function nfo_sermons_podcast_item( $post_id ) {
+	$post = get_post( $post_id );
+	$url  = $post ? nfo_sermons_audio_url( $post_id, 'audio' ) : '';
+	if ( ! $post || '' === $url ) {
+		return null;
+	}
+	$speakers = get_the_terms( $post_id, 'nfo_speaker' );
+	$speakers = ( $speakers && ! is_wp_error( $speakers ) ) ? wp_list_pluck( $speakers, 'name' ) : array();
+	$speakers = array_map( static fn( $n ) => html_entity_decode( $n, ENT_QUOTES, 'UTF-8' ), $speakers );
+	$passage  = trim( implode( '; ', array_filter( array( (string) get_post_meta( $post_id, 'nfo_sermon_passage', true ), (string) get_post_meta( $post_id, 'nfo_sermon_passage_alt', true ) ) ) ) );
+	$series   = get_the_terms( $post_id, 'series' );
+	$series   = ( $series && ! is_wp_error( $series ) ) ? html_entity_decode( $series[0]->name, ENT_QUOTES, 'UTF-8' ) : '';
+	$summary  = implode( ' – ', array_filter( array( implode( ', ', $speakers ), $passage, $series ) ) );
+	$excerpt  = trim( (string) $post->post_excerpt );
+	$title    = html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' );
+
+	return apply_filters(
+		'nfo_sermons_podcast_item',
+		array(
+			'title'       => $title,
+			'link'        => get_permalink( $post ),
+			'guid'        => nfo_sermons_podcast_guid( $post ),
+			'date'        => get_post_time( 'r', true, $post ),
+			'description' => '' !== $excerpt ? $excerpt : ( '' !== $summary ? $summary : $title ),
+			'subtitle'    => $summary,
+			'author'      => implode( ', ', $speakers ),
+			'url'         => $url,
+			'bytes'       => (int) get_post_meta( $post_id, 'nfo_sermon_audio_bytes', true ),
+			'type'        => nfo_sermons_podcast_mime( $url ),
+			'duration'    => (int) get_post_meta( $post_id, 'nfo_sermon_audio_duration', true ),
+		),
+		$post
+	);
+}
+
+/* ------------------------------------------------------------------------
+ * The feed
+ * --------------------------------------------------------------------- */
+
+function nfo_sermons_podcast_xml_text( $text ) {
+	return htmlspecialchars( wp_strip_all_tags( (string) $text ), ENT_XML1 | ENT_QUOTES, 'UTF-8' );
+}
+
+function nfo_sermons_podcast_xml_url( $url ) {
+	return htmlspecialchars( esc_url_raw( (string) $url ), ENT_XML1 | ENT_QUOTES, 'UTF-8' );
+}
+
+/**
+ * The whole feed XML.
+ */
+function nfo_sermons_podcast_build( $church = null ) {
+	$c   = nfo_sermons_podcast_channel( $church );
+	$x   = 'nfo_sermons_podcast_xml_text';
+	$u   = 'nfo_sermons_podcast_xml_url';
+	$out = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+	$out .= '<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom">' . "\n<channel>\n";
+	$out .= '<title>' . $x( $c['title'] ) . "</title>\n";
+	$out .= '<link>' . $u( $c['link'] ) . "</link>\n";
+	$out .= '<atom:link href="' . $u( nfo_sermons_podcast_url( $church ) ) . '" rel="self" type="application/rss+xml"/>' . "\n";
+	$out .= '<description>' . $x( $c['description'] ) . "</description>\n";
+	$out .= '<language>' . $x( $c['language'] ) . "</language>\n";
+	$out .= '<itunes:author>' . $x( $c['author'] ) . "</itunes:author>\n";
+	$out .= '<itunes:summary>' . $x( $c['description'] ) . "</itunes:summary>\n";
+	$out .= "<itunes:type>episodic</itunes:type>\n<itunes:explicit>false</itunes:explicit>\n";
+	$out .= '<itunes:category text="' . $x( $c['category'] ) . '">' . ( '' !== $c['subcategory'] ? '<itunes:category text="' . $x( $c['subcategory'] ) . '"/>' : '' ) . "</itunes:category>\n";
+	if ( '' !== $c['email'] ) {
+		$out .= '<itunes:owner><itunes:name>' . $x( $c['author'] ) . '</itunes:name><itunes:email>' . $x( $c['email'] ) . "</itunes:email></itunes:owner>\n";
+	}
+	if ( '' !== $c['artwork'] ) {
+		$out .= '<itunes:image href="' . $u( $c['artwork'] ) . '"/>' . "\n";
+		$out .= '<image><url>' . $u( $c['artwork'] ) . '</url><title>' . $x( $c['title'] ) . '</title><link>' . $u( $c['link'] ) . "</link></image>\n";
+	}
+
+	foreach ( nfo_sermons_podcast_post_ids( $church ) as $post_id ) {
+		$i = nfo_sermons_podcast_item( $post_id );
+		if ( ! $i ) {
+			continue;
+		}
+		$out .= "<item>\n";
+		$out .= '<title>' . $x( $i['title'] ) . "</title>\n";
+		$out .= '<link>' . $u( $i['link'] ) . "</link>\n";
+		$out .= '<guid isPermaLink="false">' . $x( $i['guid'] ) . "</guid>\n";
+		$out .= '<pubDate>' . $x( $i['date'] ) . "</pubDate>\n";
+		$out .= '<description>' . $x( $i['description'] ) . "</description>\n";
+		$out .= '<content:encoded><![CDATA[' . str_replace( ']]>', ']]]]><![CDATA[>', wpautop( esc_html( $i['description'] ) ) ) . "]]></content:encoded>\n";
+		$out .= '<enclosure url="' . $u( $i['url'] ) . '" length="' . (int) $i['bytes'] . '" type="' . $x( $i['type'] ) . '"/>' . "\n";
+		if ( '' !== $i['author'] ) {
+			$out .= '<itunes:author>' . $x( $i['author'] ) . "</itunes:author>\n";
+		}
+		if ( '' !== $i['subtitle'] ) {
+			$out .= '<itunes:subtitle>' . $x( $i['subtitle'] ) . "</itunes:subtitle>\n";
+		}
+		if ( $i['duration'] > 0 ) {
+			$out .= '<itunes:duration>' . (int) $i['duration'] . "</itunes:duration>\n";
+		}
+		$out .= "<itunes:episodeType>full</itunes:episodeType>\n<itunes:explicit>false</itunes:explicit>\n";
+		$out .= "</item>\n";
+	}
+
+	return $out . "</channel>\n</rss>\n";
+}
+
+/**
+ * Cache key: changes whenever sermons, their terms, the settings or the
+ * church's podcast fields change.
+ */
+function nfo_sermons_podcast_cache_key( $church = null ) {
+	$parts = array( get_option( 'nfo_sermons_filter_version', '' ), wp_json_encode( get_option( NFO_SERMONS_OPTION ) ), NFO_SERMONS_VERSION );
+	if ( $church instanceof WP_Term ) {
+		$parts[] = $church->term_id . wp_json_encode( get_term_meta( $church->term_id ) );
+	}
+	return 'nfo_podcast_' . md5( implode( '|', $parts ) );
+}
+
+function nfo_sermons_podcast_render() {
+	$church = null;
+	$slug   = (string) get_query_var( 'nfo_podcast_church' );
+	if ( '' !== $slug ) {
+		$church = taxonomy_exists( 'nfo_church' ) ? get_term_by( 'slug', sanitize_title( $slug ), 'nfo_church' ) : false;
+		if ( ! $church ) {
+			status_header( 404 );
+			nocache_headers();
+			exit;
+		}
+	}
+
+	$key = nfo_sermons_podcast_cache_key( $church );
+	$xml = get_transient( $key );
+	if ( ! is_string( $xml ) ) {
+		$xml = nfo_sermons_podcast_build( $church );
+		set_transient( $key, $xml, (int) apply_filters( 'nfo_sermons_podcast_cache_ttl', HOUR_IN_SECONDS ) );
+	}
+
+	// Podcast apps poll often: let them skip the download when nothing changed.
+	$etag = '"' . md5( $xml ) . '"';
+	header( 'Content-Type: application/rss+xml; charset=UTF-8' );
+	header( 'ETag: ' . $etag );
+	header( 'X-Robots-Tag: noindex, follow' );
+	if ( isset( $_SERVER['HTTP_IF_NONE_MATCH'] ) && trim( wp_unslash( $_SERVER['HTTP_IF_NONE_MATCH'] ) ) === $etag ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- compared only.
+		status_header( 304 );
+		exit;
+	}
+	echo $xml; // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts above.
+}
+
+/* ------------------------------------------------------------------------
+ * Feed links in the page head, so browsers and apps can find them
+ * --------------------------------------------------------------------- */
+
+add_action(
+	'wp_head',
+	static function () {
+		if ( ! nfo_sermons_podcast_enabled() || ! ( is_post_type_archive( NFO_SERMON_POST_TYPE ) || is_singular( NFO_SERMON_POST_TYPE ) || is_tax( 'nfo_church' ) ) ) {
+			return;
+		}
+		$church = is_tax( 'nfo_church' ) ? get_queried_object() : null;
+		$c      = nfo_sermons_podcast_channel( $church );
+		printf( '<link rel="alternate" type="application/rss+xml" title="%s" href="%s">' . "\n", esc_attr( $c['title'] ), esc_url( nfo_sermons_podcast_url( $church ) ) );
+	}
+);

@@ -44,6 +44,17 @@ function nfo_sermons_setting_defaults() {
 		'archive_title'       => '',     // '' = the post type name (Sermons).
 		'archive_subtitle'    => '',     // '' = the site name.
 		'featured_heading'    => __( 'Latest sermon', 'nfo-sermons' ),
+		// Podcast.
+		'podcast_enabled'     => '1',
+		'podcast_title'       => '',     // '' = the site name.
+		'podcast_description' => '',
+		'podcast_author'      => '',     // '' = the site name.
+		'podcast_email'       => '',
+		'podcast_artwork'     => '',
+		'podcast_subcategory' => 'Christianity',
+		'podcast_language'    => 'en-gb',
+		'podcast_limit'       => '0',    // 0 = every episode.
+		'podcast_old_url'     => '',
 	);
 }
 
@@ -60,7 +71,7 @@ function nfo_sermons_setting( $key ) {
 
 /**
  * The settings, written out the same way for the page and for sanitising.
- * type: slug | path | bool | order | choice | int | text | textarea | image
+ * type: slug | path | bool | order | choice | int | count | email | text | textarea | image
  */
 function nfo_sermons_setting_fields() {
 	return array(
@@ -98,6 +109,27 @@ function nfo_sermons_setting_fields() {
 				'same_day_order' => array( 'order', __( 'Sermons on the same day', 'nfo-sermons' ), __( 'Uses each sermon\'s time, or its service\'s usual time, so it works for any number of services in a day.', 'nfo-sermons' ), array( 'ASC' => __( 'Earliest first (e.g. morning, afternoon, evening)', 'nfo-sermons' ), 'DESC' => __( 'Latest first (e.g. evening, afternoon, morning)', 'nfo-sermons' ) ) ),
 				'featured_count' => array( 'int', __( 'Featured sermons', 'nfo-sermons' ), __( 'How many of the latest sermons the Elementor "nfo_featured" query shows. "nfo_main" leaves them out (except while filtering).', 'nfo-sermons' ) ),
 				'featured_pages' => array( 'choice', __( 'Featured block shows on', 'nfo-sermons' ), __( '"nfo_main" only leaves out the featured sermons on these pages, so nothing goes missing where the featured block is hidden. Hide the block on the other pages with the matching class: nfo-main-and-church-only or nfo-main-only.', 'nfo-sermons' ), array( 'all' => __( 'Every sermon page', 'nfo-sermons' ), 'main_church' => __( 'Main listing and church pages', 'nfo-sermons' ), 'main' => __( 'Main listing only', 'nfo-sermons' ) ) ),
+			),
+		),
+		'podcast'   => array(
+			'title'  => __( 'Podcast', 'nfo-sermons' ),
+			'intro'  => sprintf(
+				/* translators: 1: combined feed URL, 2: example church feed URL */
+				__( 'Feed for every church: %1$s — one church: %2$s. Only each sermon\'s first audio is included. Church pages can have their own title, description and artwork (edit the church). Apple needs square artwork, 1400–3000px, and an email.', 'nfo-sermons' ),
+				home_url( '/feed/podcast/' ),
+				home_url( '/feed/podcast-church/{church-slug}/' )
+			),
+			'fields' => array(
+				'podcast_enabled'     => array( 'bool', __( 'Podcast feeds', 'nfo-sermons' ), __( 'Off: no podcast feeds.', 'nfo-sermons' ) ),
+				'podcast_title'       => array( 'text', __( 'Podcast title', 'nfo-sermons' ), __( 'Blank: the site name.', 'nfo-sermons' ) ),
+				'podcast_description' => array( 'textarea', __( 'Description', 'nfo-sermons' ) ),
+				'podcast_author'      => array( 'text', __( 'Author', 'nfo-sermons' ), __( 'Shown as the podcast\'s author, e.g. the church name. Blank: the site name.', 'nfo-sermons' ) ),
+				'podcast_email'       => array( 'email', __( 'Contact email', 'nfo-sermons' ), __( 'Required by Apple Podcasts to confirm ownership. In the feed, so use a role address, not a personal one.', 'nfo-sermons' ) ),
+				'podcast_artwork'     => array( 'image', __( 'Artwork', 'nfo-sermons' ), __( 'Square JPEG or PNG, 1400–3000px.', 'nfo-sermons' ) ),
+				'podcast_subcategory' => array( 'choice', __( 'Apple category', 'nfo-sermons' ), __( 'Under Religion & Spirituality.', 'nfo-sermons' ), array( 'Christianity' => 'Christianity', 'Religion' => 'Religion', 'Spirituality' => 'Spirituality', '' => __( 'None', 'nfo-sermons' ) ) ),
+				'podcast_language'    => array( 'text', __( 'Language', 'nfo-sermons' ), __( 'e.g. en-gb', 'nfo-sermons' ) ),
+				'podcast_limit'       => array( 'count', __( 'Episodes in the feed', 'nfo-sermons' ), __( 'The newest this many. 0: every episode. Very long feeds are slow for some apps; 300 is plenty.', 'nfo-sermons' ) ),
+				'podcast_old_url'     => array( 'text', __( 'Old feed address', 'nfo-sermons' ), __( 'Moving from another system on this same domain? Paste its feed address and it will redirect permanently here, so subscribers move across.', 'nfo-sermons' ) ),
 			),
 		),
 		'downloads' => array(
@@ -169,6 +201,12 @@ function nfo_sermons_sanitize_settings( $input ) {
 					break;
 				case 'int':
 					$value = (string) min( 20, max( 0, (int) $value ) );
+					break;
+				case 'count':
+					$value = (string) min( 5000, max( 0, (int) $value ) );
+					break;
+				case 'email':
+					$value = sanitize_email( (string) $value );
 					break;
 				case 'image':
 					$value = ctype_digit( (string) $value ) ? (string) $value : '';
@@ -325,6 +363,10 @@ function nfo_sermons_settings_page() {
 									</select>
 								<?php elseif ( 'int' === $type ) : ?>
 									<input type="number" min="0" max="20" class="small-text" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $field ); ?>" value="<?php echo esc_attr( $value ); ?>">
+								<?php elseif ( 'count' === $type ) : ?>
+									<input type="number" min="0" max="5000" class="small-text" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $field ); ?>" value="<?php echo esc_attr( $value ); ?>">
+								<?php elseif ( 'email' === $type ) : ?>
+									<input type="email" class="regular-text" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $field ); ?>" value="<?php echo esc_attr( $value ); ?>">
 								<?php elseif ( 'textarea' === $type ) : ?>
 									<textarea class="large-text" rows="4" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $field ); ?>"><?php echo esc_textarea( $value ); ?></textarea>
 								<?php elseif ( 'image' === $type ) : ?>
