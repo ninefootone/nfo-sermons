@@ -134,6 +134,7 @@ function nfo_sermons_setting_fields() {
 		),
 		'downloads' => array(
 			'title'  => __( 'Default download labels', 'nfo-sermons' ),
+			'tab'    => __( 'Downloads', 'nfo-sermons' ),
 			'intro'  => __( 'Used when a download on a sermon has no label of its own.', 'nfo-sermons' ),
 			'fields' => array(
 				'download_1_label' => array( 'text', __( 'Download 1', 'nfo-sermons' ) ),
@@ -144,6 +145,7 @@ function nfo_sermons_setting_fields() {
 		),
 		'archive'   => array(
 			'title'  => __( 'Sermon listing intro', 'nfo-sermons' ),
+			'tab'    => __( 'Listing', 'nfo-sermons' ),
 			'intro'  => __( 'Optional text and image for the top of the sermon listing. Templates choose whether to show them.', 'nfo-sermons' ),
 			'fields' => array(
 				'archive_intro_text'  => array( 'textarea', __( 'Intro text', 'nfo-sermons' ) ),
@@ -332,9 +334,16 @@ function nfo_sermons_settings_page() {
 		<?php foreach ( nfo_sermons_slug_clashes() as $message ) : ?>
 			<div class="notice notice-warning"><p><?php echo esc_html( $message ); ?></p></div>
 		<?php endforeach; ?>
-		<form method="post" action="options.php">
+		<nav class="nav-tab-wrapper nfo-settings-tabs" aria-label="<?php esc_attr_e( 'Settings sections', 'nfo-sermons' ); ?>">
+			<?php foreach ( nfo_sermons_setting_fields() as $section_key => $section ) : ?>
+				<a href="#<?php echo esc_attr( $section_key ); ?>" class="nav-tab" data-tab="<?php echo esc_attr( $section_key ); ?>"><?php echo esc_html( $section['tab'] ?? $section['title'] ); ?></a>
+			<?php endforeach; ?>
+		</nav>
+		<?php // novalidate: a field in a hidden tab can't show the browser's error, so the server checks instead. ?>
+		<form method="post" action="options.php" novalidate>
 			<?php settings_fields( 'nfo_sermons' ); ?>
-			<?php foreach ( nfo_sermons_setting_fields() as $section ) : ?>
+			<?php foreach ( nfo_sermons_setting_fields() as $section_key => $section ) : ?>
+				<div class="nfo-settings-tab" id="nfo-tab-<?php echo esc_attr( $section_key ); ?>" data-tab="<?php echo esc_attr( $section_key ); ?>">
 				<h2 class="title"><?php echo esc_html( $section['title'] ); ?></h2>
 				<?php if ( ! empty( $section['intro'] ) ) : ?>
 					<p><?php echo esc_html( $section['intro'] ); ?></p>
@@ -386,12 +395,36 @@ function nfo_sermons_settings_page() {
 						</tr>
 					<?php endforeach; ?>
 				</table>
+				</div>
 			<?php endforeach; ?>
 			<?php submit_button(); ?>
 		</form>
 	</div>
+	<style>.nfo-settings-tabs{margin-bottom:8px}.js .nfo-settings-tab{display:none}.js .nfo-settings-tab.is-active{display:block}</style>
 	<script>
 	jQuery( function ( $ ) {
+		// Tabs: every field stays in the one form, so Save keeps all of them.
+		// The last tab is remembered, so saving brings you back to it.
+		var tabs = $( '.nfo-settings-tab' ), links = $( '.nfo-settings-tabs .nav-tab' );
+		function show( key ) {
+			if ( ! tabs.filter( '[data-tab="' + key + '"]' ).length ) {
+				key = tabs.first().data( 'tab' );
+			}
+			tabs.removeClass( 'is-active' ).filter( '[data-tab="' + key + '"]' ).addClass( 'is-active' );
+			links.removeClass( 'nav-tab-active' ).removeAttr( 'aria-current' ).filter( '[data-tab="' + key + '"]' ).addClass( 'nav-tab-active' ).attr( 'aria-current', 'page' );
+			try { window.sessionStorage.setItem( 'nfoSettingsTab', key ); } catch ( e ) {}
+		}
+		links.on( 'click', function ( e ) {
+			e.preventDefault();
+			show( $( this ).data( 'tab' ) );
+			history.replaceState( null, '', '#' + $( this ).data( 'tab' ) );
+		} );
+		var start = window.location.hash.replace( '#', '' );
+		if ( ! start ) {
+			try { start = window.sessionStorage.getItem( 'nfoSettingsTab' ) || ''; } catch ( e ) {}
+		}
+		show( start );
+
 		$( '.nfo-image-field' ).each( function () {
 			var box = $( this ), input = box.find( 'input' ), preview = box.find( '.nfo-image-preview' ), frame;
 			box.on( 'click', '.nfo-image-choose', function () {
