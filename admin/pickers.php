@@ -342,6 +342,7 @@ function nfo_sermons_save_series_books( $term_id ) {
 		}
 	}
 	nfo_sermons_set_series_books( $term_id, $ids );
+	nfo_sermons_filter_bump(); // The series list's book dropdown is cached.
 }
 add_action( 'created_series', 'nfo_sermons_save_series_books' );
 add_action( 'edited_series', 'nfo_sermons_save_series_books' );

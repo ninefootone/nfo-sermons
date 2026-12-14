@@ -140,8 +140,8 @@ function nfo_sermons_series_ids_for_book( $book_slug ) {
 }
 
 /**
- * Bible books offered in the series filter: only books chosen on a series
- * (the series screen's Bible books field). Bible order.
+ * Bible books offered in the series filter: books of any talk that is in a
+ * series, plus books chosen on a series. Bible order.
  *
  * @return WP_Term[]
  */
@@ -153,9 +153,37 @@ function nfo_sermons_series_filter_books() {
 	if ( is_wp_error( $books ) ) {
 		return array();
 	}
-	global $wpdb;
-	$chosen = array_map( 'intval', $wpdb->get_col( "SELECT DISTINCT meta_value FROM {$wpdb->termmeta} WHERE meta_key = 'nfo_series_book_id'" ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-	return array_values( array_filter( $books, static fn( $b ) => in_array( (int) $b->term_id, $chosen, true ) ) );
+	$key = 'nfo_series_books_' . md5( (string) get_option( 'nfo_sermons_filter_version', '' ) );
+	$ids = get_transient( $key );
+	if ( ! is_array( $ids ) ) {
+		global $wpdb;
+		// Books chosen on a series.
+		$ids = array_map( 'intval', $wpdb->get_col( "SELECT DISTINCT meta_value FROM {$wpdb->termmeta} WHERE meta_key = 'nfo_series_book_id'" ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		// Books of published talks that are in any series.
+		$ids = array_merge(
+			$ids,
+			array_map(
+				'intval',
+				$wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$wpdb->prepare(
+						"SELECT DISTINCT bt.term_id
+						FROM {$wpdb->term_relationships} br
+						INNER JOIN {$wpdb->term_taxonomy} bt ON bt.term_taxonomy_id = br.term_taxonomy_id AND bt.taxonomy = 'nfo_book'
+						INNER JOIN {$wpdb->posts} p ON p.ID = br.object_id AND p.post_type = %s AND p.post_status = 'publish'
+						WHERE EXISTS (
+							SELECT 1 FROM {$wpdb->term_relationships} sr
+							INNER JOIN {$wpdb->term_taxonomy} st ON st.term_taxonomy_id = sr.term_taxonomy_id AND st.taxonomy = 'series'
+							WHERE sr.object_id = br.object_id
+						)",
+						NFO_SERMON_POST_TYPE
+					)
+				)
+			)
+		);
+		$ids = array_values( array_unique( $ids ) );
+		set_transient( $key, $ids, DAY_IN_SECONDS );
+	}
+	return array_values( array_filter( $books, static fn( $b ) => in_array( (int) $b->term_id, $ids, true ) ) );
 }
 
 /* ------------------------------------------------------------------------
