@@ -265,9 +265,10 @@ function nfo_sermons_series_list_shortcode( $atts ) {
 			$html .= '<div class="nfo-filter-field nfo-filter-search"><label for="nfo-series-q">' . esc_html( $atts['search_label'] ) . '</label>'
 				. '<input type="search" id="nfo-series-q" name="series_q" value="' . esc_attr( $values['q'] ) . '"></div>';
 		}
-		if ( in_array( 'book', $fields, true ) ) {
+		$books = in_array( 'book', $fields, true ) ? nfo_sermons_series_filter_books() : array();
+		if ( $books ) { // No books chosen on any series yet: no empty dropdown.
 			$html .= '<div class="nfo-filter-field nfo-filter-book"><label for="nfo-series-book">' . esc_html( $atts['book_label'] ) . '</label><select id="nfo-series-book" name="series_book"><option value="">' . esc_html__( 'All', 'nfo-sermons' ) . '</option>';
-			foreach ( nfo_sermons_series_filter_books() as $book ) {
+			foreach ( $books as $book ) {
 				$html .= '<option value="' . esc_attr( $book->slug ) . '"' . selected( $values['book'], $book->slug, false ) . '>' . esc_html( $book->name ) . '</option>';
 			}
 			$html .= '</select></div>';
@@ -327,8 +328,8 @@ function nfo_sermons_series_list_shortcode( $atts ) {
 				'format'    => '',
 				'current'   => $page,
 				'total'     => $pages,
-				'prev_text' => __( '« Previous', 'nfo-sermons' ),
-				'next_text' => __( 'Next »', 'nfo-sermons' ),
+				'prev_text' => __( 'Previous', 'nfo-sermons' ),
+				'next_text' => __( 'Next', 'nfo-sermons' ),
 			)
 		);
 		$html .= '<nav class="nfo-series-pagination" aria-label="' . esc_attr__( 'Series pages', 'nfo-sermons' ) . '">' . $links . '</nav>';
