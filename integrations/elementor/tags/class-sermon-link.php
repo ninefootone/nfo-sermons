@@ -71,6 +71,9 @@ class NFO_Sermons_Tag_Sermon_Link extends Data_Tag {
 			return is_wp_error( $url ) ? '' : esc_url( $url );
 		}
 
+		if ( function_exists( 'nfo_sermons_download_link' ) && nfo_sermons_download_slot( $source ) ) {
+			return esc_url( nfo_sermons_download_link( $post_id, $source ) );
+		}
 		$keys = nfo_sermons_el_slot_keys( $source );
 		return $keys[0] ? esc_url( nfo_sermons_el_file_url( $post_id, $keys[0], $keys[1] ) ) : '';
 	}

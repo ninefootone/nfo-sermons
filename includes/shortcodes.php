@@ -247,7 +247,8 @@ function nfo_sermons_downloads_shortcode( $atts ) {
 		if ( $inline && ! $first && '' !== (string) $atts['separator'] ) {
 			$html .= '<span class="nfo-download-sep" aria-hidden="true">' . esc_html( $atts['separator'] ) . '</span>';
 		}
-		$html .= '<a href="' . esc_url( $url ) . '" download>' . esc_html( html_entity_decode( $label, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) . '</a></li>';
+		$link  = nfo_sermons_download_link( $post_id, str_replace( '-', '_', $key ) );
+		$html .= '<a href="' . esc_url( '' !== $link ? $link : $url ) . '" download>' . esc_html( html_entity_decode( $label, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) . '</a></li>';
 		$first = false;
 	}
 	return $html . '</ul>';

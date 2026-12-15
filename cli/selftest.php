@@ -130,6 +130,21 @@ class NFO_Sermons_Selftest_Command {
 			$rows[]   = array( 'page' => 'Podcast feed', 'result' => $problem ? 'FAIL: ' . trim( $problem ) : 'ok (' . count( $xml->channel->item ) . ' episodes)', 'url' => nfo_sermons_podcast_url() );
 		}
 
+		// Download link on this site's address: should redirect (302) to the file.
+		if ( function_exists( 'nfo_sermons_download_link' ) && 'site' === nfo_sermons_setting( 'download_links' ) ) {
+			$with_audio = get_posts( array( 'post_type' => NFO_SERMON_POST_TYPE, 'post_status' => 'publish', 'posts_per_page' => 1, 'fields' => 'ids', 'meta_query' => array( array( 'key' => 'nfo_sermon_audio_id', 'value' => '0', 'compare' => '>', 'type' => 'NUMERIC' ) ) ) );
+			if ( $with_audio ) {
+				$link     = nfo_sermons_download_link( $with_audio[0], 'audio' );
+				$response = wp_remote_head( $link, array( 'redirection' => 0, 'timeout' => 30, 'sslverify' => false ) );
+				$code     = is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
+				$location = is_wp_error( $response ) ? '' : (string) wp_remote_retrieve_header( $response, 'location' );
+				$expected = nfo_sermons_slot_file_url( $with_audio[0], 'audio' );
+				$problem  = 302 !== $code ? 'FAIL: answered ' . $code . ' (try Settings → Permalinks → Save)' : ( $location !== $expected ? 'FAIL: goes to ' . $location : '' );
+				$failed  += $problem ? 1 : 0;
+				$rows[]   = array( 'page' => 'Download link', 'result' => $problem ? $problem : 'ok → ' . $location, 'url' => $link );
+			}
+		}
+
 		WP_CLI\Utils\format_items( 'table', $rows, array( 'page', 'result', 'url' ) );
 
 		if ( $failed ) {
