@@ -414,3 +414,113 @@ add_action(
 		printf( '<link rel="alternate" type="application/rss+xml" title="%s" href="%s">' . "\n", esc_attr( $c['title'] ), esc_url( nfo_sermons_podcast_url( $church ) ) );
 	}
 );
+
+/* ------------------------------------------------------------------------
+ * Settings → Podcast: each church's feed, editable in the same place.
+ * The values are the church's term meta, the same fields as on the
+ * church's own edit screen, so either place can be used.
+ * --------------------------------------------------------------------- */
+
+/**
+ * Per-church podcast fields: meta key => [ label, type, help ].
+ */
+function nfo_sermons_podcast_church_fields() {
+	return array(
+		'nfo_podcast_title'       => array( __( 'Title', 'nfo-sermons' ), 'text', __( 'Blank: the podcast title above plus the church name.', 'nfo-sermons' ) ),
+		'nfo_podcast_description' => array( __( 'Description', 'nfo-sermons' ), 'textarea', __( 'Blank: the description above.', 'nfo-sermons' ) ),
+		'nfo_podcast_artwork'     => array( __( 'Artwork', 'nfo-sermons' ), 'image', __( 'Square, 1400–3000px. Blank: the artwork above.', 'nfo-sermons' ) ),
+		'nfo_podcast_author'      => array( __( 'Author', 'nfo-sermons' ), 'text', __( 'Blank: the author above.', 'nfo-sermons' ) ),
+		'nfo_podcast_email'       => array( __( 'Contact email', 'nfo-sermons' ), 'email', __( 'Blank: the email above.', 'nfo-sermons' ) ),
+		'nfo_podcast_language'    => array( __( 'Language', 'nfo-sermons' ), 'text', __( 'Blank: the language above.', 'nfo-sermons' ) ),
+	);
+}
+
+function nfo_sermons_podcast_church_settings() {
+	if ( ! taxonomy_exists( 'nfo_church' ) || '1' !== nfo_sermons_setting( 'multi_church' ) ) {
+		return;
+	}
+	$churches = get_terms( array( 'taxonomy' => 'nfo_church', 'hide_empty' => false ) );
+	if ( is_wp_error( $churches ) || ! $churches ) {
+		return;
+	}
+	echo '<h3>' . esc_html__( 'Church feeds', 'nfo-sermons' ) . '</h3>';
+	echo '<p>' . esc_html__( 'Each church has its own feed. Anything left blank uses the podcast settings above. These are the same fields as on each church\'s edit screen.', 'nfo-sermons' ) . '</p>';
+	echo '<input type="hidden" name="nfo_church_podcast_present" value="1">';
+	foreach ( $churches as $church ) {
+		$name = html_entity_decode( $church->name, ENT_QUOTES, 'UTF-8' );
+		$url  = nfo_sermons_podcast_url( $church );
+		echo '<details class="nfo-church-podcast"><summary><strong>' . esc_html( $name ) . '</strong> — <code>' . esc_html( $url ) . '</code></summary>';
+		echo '<table class="form-table" role="presentation">';
+		foreach ( nfo_sermons_podcast_church_fields() as $key => $def ) {
+			list( $label, $type, $help ) = $def;
+			$value = (string) get_term_meta( $church->term_id, $key, true );
+			$id    = 'nfo-church-' . $church->term_id . '-' . $key;
+			$field = sprintf( 'nfo_church_podcast[%d][%s]', $church->term_id, $key );
+			echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '">' . esc_html( $label ) . '</label></th><td>';
+			if ( 'textarea' === $type ) {
+				echo '<textarea class="large-text" rows="3" id="' . esc_attr( $id ) . '" name="' . esc_attr( $field ) . '">' . esc_textarea( $value ) . '</textarea>';
+			} elseif ( 'image' === $type ) {
+				echo '<div class="nfo-image-field"><input type="hidden" id="' . esc_attr( $id ) . '" name="' . esc_attr( $field ) . '" value="' . esc_attr( $value ) . '">';
+				echo '<div class="nfo-image-preview">' . ( $value ? wp_get_attachment_image( (int) $value, 'thumbnail' ) : '' ) . '</div>';
+				echo '<button type="button" class="button nfo-image-choose">' . esc_html__( 'Choose image', 'nfo-sermons' ) . '</button> ';
+				echo '<button type="button" class="button-link nfo-image-remove">' . esc_html__( 'Remove', 'nfo-sermons' ) . '</button></div>';
+			} else {
+				echo '<input type="' . ( 'email' === $type ? 'email' : 'text' ) . '" class="regular-text" id="' . esc_attr( $id ) . '" name="' . esc_attr( $field ) . '" value="' . esc_attr( $value ) . '">';
+			}
+			echo '<p class="description">' . esc_html( $help ) . '</p></td></tr>';
+		}
+		echo '</table>';
+		$edit = get_edit_term_link( $church->term_id, 'nfo_church' );
+		if ( $edit ) {
+			echo '<p><a href="' . esc_url( $edit ) . '">' . esc_html__( 'Edit this church', 'nfo-sermons' ) . '</a></p>';
+		}
+		echo '</details>';
+	}
+	echo '<style>.nfo-church-podcast{margin:0 0 8px;padding:8px 12px;background:#fff;border:1px solid #dcdcde;border-radius:4px}.nfo-church-podcast summary{cursor:pointer}.nfo-church-podcast .form-table{margin-top:4px}</style>';
+}
+
+/**
+ * Save the church feed fields when the settings page is saved. Runs before
+ * options.php saves the settings themselves, with the same nonce check.
+ */
+add_action(
+	'admin_init',
+	static function () {
+		if ( empty( $_POST['nfo_church_podcast_present'] ) || ( $_POST['option_page'] ?? '' ) !== 'nfo_sermons' ) {
+			return;
+		}
+		if ( ! current_user_can( 'manage_options' ) || ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'nfo_sermons-options' ) ) {
+			return;
+		}
+		$input  = isset( $_POST['nfo_church_podcast'] ) ? (array) wp_unslash( $_POST['nfo_church_podcast'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- sanitised per field below.
+		$fields = nfo_sermons_podcast_church_fields();
+		foreach ( $input as $term_id => $values ) {
+			$term_id = (int) $term_id;
+			if ( ! $term_id || ! get_term( $term_id, 'nfo_church' ) ) {
+				continue;
+			}
+			foreach ( $fields as $key => $def ) {
+				if ( ! isset( $values[ $key ] ) ) {
+					continue;
+				}
+				$raw = (string) $values[ $key ];
+				switch ( $def[1] ) {
+					case 'textarea':
+						$value = sanitize_textarea_field( $raw );
+						break;
+					case 'image':
+						$value = ctype_digit( $raw ) ? $raw : '';
+						break;
+					case 'email':
+						$value = sanitize_email( $raw );
+						break;
+					default:
+						$value = sanitize_text_field( $raw );
+				}
+				update_term_meta( $term_id, $key, $value );
+				update_term_meta( $term_id, '_' . $key, nfo_sermons_acf_key( $key ) );
+			}
+		}
+	},
+	1
+);

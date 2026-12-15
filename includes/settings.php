@@ -115,7 +115,7 @@ function nfo_sermons_setting_fields() {
 			'title'  => __( 'Podcast', 'nfo-sermons' ),
 			'intro'  => sprintf(
 				/* translators: 1: combined feed URL, 2: example church feed URL */
-				__( 'Feed for every church: %1$s — one church: %2$s. Only each sermon\'s first audio is included. Church pages can have their own title, description and artwork (edit the church). Apple needs square artwork, 1400–3000px, and an email.', 'nfo-sermons' ),
+				__( 'Feed for every church: %1$s — one church: %2$s. Only each sermon\'s first audio is included. Each church\'s own feed settings are under Church feeds, below. Apple needs square artwork, 1400–3000px, and an email.', 'nfo-sermons' ),
 				home_url( '/feed/podcast/' ),
 				home_url( '/feed/podcast-church/{church-slug}/' )
 			),
@@ -395,6 +395,11 @@ function nfo_sermons_settings_page() {
 						</tr>
 					<?php endforeach; ?>
 				</table>
+				<?php
+				if ( 'podcast' === $section_key && function_exists( 'nfo_sermons_podcast_church_settings' ) ) {
+					nfo_sermons_podcast_church_settings();
+				}
+				?>
 				</div>
 			<?php endforeach; ?>
 			<?php submit_button(); ?>
