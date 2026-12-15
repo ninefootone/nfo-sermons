@@ -114,13 +114,25 @@ function nfo_sermons_r2_post_attachments( $post_id ) {
 	return array_values( array_unique( $ids ) );
 }
 
-/** The object key: the path under wp-content/uploads, e.g. 2026/12/Northside-am.mp3. */
-function nfo_sermons_r2_key( $attachment_id ) {
-	$key = ltrim( (string) get_post_meta( $attachment_id, '_wp_attached_file', true ), '/' );
-	if ( '' !== $key && preg_match( '#^([a-z]:)?[/\\\\]#i', get_post_meta( $attachment_id, '_wp_attached_file', true ) ) ) {
+/** The file's path under wp-content/uploads, e.g. 2026/12/Northside-am.mp3. */
+function nfo_sermons_upload_path( $attachment_id ) {
+	$raw  = (string) get_post_meta( $attachment_id, '_wp_attached_file', true );
+	$path = ltrim( $raw, '/' );
+	if ( '' !== $path && preg_match( '#^([a-z]:)?[/\\\\]#i', $raw ) ) {
 		// An absolute path (file outside uploads): keep only the file name.
-		$key = basename( $key );
+		$path = basename( $path );
 	}
+	return $path;
+}
+
+/**
+ * The object key: the "Folder in bucket" setting (e.g. wp-content/uploads,
+ * to match files an older offload plugin put there), then the uploads path.
+ */
+function nfo_sermons_r2_key( $attachment_id ) {
+	$path   = nfo_sermons_upload_path( $attachment_id );
+	$prefix = trim( (string) nfo_sermons_setting( 'r2_prefix' ), '/' );
+	$key    = ( '' !== $prefix && '' !== $path ) ? $prefix . '/' . $path : $path;
 	return (string) apply_filters( 'nfo_sermons_r2_key', $key, $attachment_id );
 }
 
@@ -584,7 +596,7 @@ function nfo_sermons_sync_paths( $post_id ) {
 	foreach ( $slots as $suffix => $id_key ) {
 		$attachment = (int) get_post_meta( $post_id, $id_key, true );
 		if ( $attachment ) {
-			$path = nfo_sermons_r2_key( $attachment );
+			$path = nfo_sermons_upload_path( $attachment );
 		} else {
 			$path = (string) get_post_meta( $post_id, '' === $suffix ? 'nfo_sermon_audiourl' : "nfo_sermon_audio{$suffix}_url", true );
 		}

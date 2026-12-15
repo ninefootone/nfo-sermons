@@ -61,6 +61,7 @@ function nfo_sermons_setting_defaults() {
 		'r2_enabled'          => '0',
 		'r2_base'             => '',     // e.g. https://examplechurch.sermons.download
 		'r2_scope'            => 'main', // main | audio | all
+		'r2_prefix'           => '',     // Folder in the bucket, e.g. wp-content/uploads.
 		'r2_remove_local'     => '0',
 	);
 }
@@ -78,7 +79,7 @@ function nfo_sermons_setting( $key ) {
 
 /**
  * The settings, written out the same way for the page and for sanitising.
- * type: slug | path | bool | order | choice | int | count | email | url | text | textarea | image
+ * type: slug | path | folder | bool | order | choice | int | count | email | url | text | textarea | image
  */
 function nfo_sermons_setting_fields() {
 	return array(
@@ -148,6 +149,7 @@ function nfo_sermons_setting_fields() {
 			'fields' => array(
 				'r2_enabled'      => array( 'bool', __( 'Send files to R2', 'nfo-sermons' ), __( 'Ticked: new sermon files go to R2 and files already there are linked from the files address. Unticked: every link points at this site again (files with no server copy would break).', 'nfo-sermons' ) ),
 				'r2_base'         => array( 'url', __( 'Files address', 'nfo-sermons' ), __( 'Where the Worker serves this church\'s bucket, e.g. https://examplechurch.sermons.download. Listening stats are sent here too.', 'nfo-sermons' ) ),
+				'r2_prefix'       => array( 'folder', __( 'Folder in bucket (optional)', 'nfo-sermons' ), __( 'Blank: files go in at their uploads path, e.g. 2026/12/file.mp3. If the bucket already has files from an older offload plugin under wp-content/uploads, enter wp-content/uploads to match. Only affects files sent from now on.', 'nfo-sermons' ) ),
 				'r2_scope'        => array( 'choice', __( 'Which files', 'nfo-sermons' ), __( 'Artwork and images always stay on this site.', 'nfo-sermons' ), array( 'main' => __( 'Main audio', 'nfo-sermons' ), 'audio' => __( 'All audio', 'nfo-sermons' ), 'all' => __( 'All audio and downloads', 'nfo-sermons' ) ) ),
 				'r2_remove_local' => array( 'bool', __( 'Remove server copies', 'nfo-sermons' ), __( 'Ticked: once a file is checked on R2, its copy on this server is deleted (the Media Library entry stays). Leave unticked until the site has run on R2 for a few weeks.', 'nfo-sermons' ) ),
 			),
@@ -229,6 +231,10 @@ function nfo_sermons_sanitize_settings( $input ) {
 					break;
 				case 'email':
 					$value = sanitize_email( (string) $value );
+					break;
+				case 'folder':
+					$parts = array_filter( array_map( 'sanitize_file_name', explode( '/', trim( (string) $value, " /\t" ) ) ) );
+					$value = implode( '/', $parts );
 					break;
 				case 'url':
 					$value = untrailingslashit( esc_url_raw( trim( (string) $value ), array( 'https' ) ) );
