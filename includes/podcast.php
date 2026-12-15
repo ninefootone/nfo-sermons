@@ -9,9 +9,9 @@
  * keep their subscribers. Only a sermon's FIRST audio goes in, and sermons
  * ticked "Leave out of the podcast" are left out.
  *
- * Episode IDs (<guid>) never change: the meta nfo_podcast_guid if set (kept
- * from an old system so apps don't list episodes twice), else WordPress's
- * own post GUID, which is fixed when the sermon is first saved.
+ * Episode IDs (<guid>) never change: the meta nfo_podcast_guid, either kept
+ * from an old system (so apps don't list episodes twice) or made the first
+ * time the sermon goes into a feed.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -189,7 +189,14 @@ function nfo_sermons_podcast_channel( $church = null ) {
  */
 function nfo_sermons_podcast_guid( WP_Post $post ) {
 	$kept = (string) get_post_meta( $post->ID, 'nfo_podcast_guid', true );
-	return '' !== $kept ? $kept : $post->guid;
+	if ( '' === $kept ) {
+		// Made once and stored, so it never changes: not the web address
+		// (slugs change) and not WordPress's own GUID (it holds the domain,
+		// which changes when a dev site goes live or moves to https).
+		$kept = 'urn:uuid:' . wp_generate_uuid4();
+		update_post_meta( $post->ID, 'nfo_podcast_guid', $kept );
+	}
+	return $kept;
 }
 
 /**
