@@ -203,15 +203,57 @@ function nfo_sermons_current_list_term( $set = null ) {
  * --------------------------------------------------------------------- */
 
 /**
+ * An Elementor template given by ID, slug or exact title ("1337",
+ * "series-card", "Series card"), so shortcodes survive templates being
+ * imported into another site. 0 if it isn't an Elementor template here.
+ */
+function nfo_sermons_elementor_template_id( $value ) {
+	$value = trim( (string) $value );
+	if ( '' === $value || '0' === $value ) {
+		return 0;
+	}
+	if ( ctype_digit( $value ) ) {
+		return 'elementor_library' === get_post_type( (int) $value ) ? (int) $value : 0;
+	}
+	$found = get_posts(
+		array(
+			'post_type'        => 'elementor_library',
+			'post_status'      => 'publish',
+			'name'             => sanitize_title( $value ),
+			'posts_per_page'   => 1,
+			'fields'           => 'ids',
+			'suppress_filters' => true,
+		)
+	);
+	if ( ! $found ) {
+		$by_title = get_posts(
+			array(
+				'post_type'        => 'elementor_library',
+				'post_status'      => 'publish',
+				'title'            => $value,
+				'posts_per_page'   => 1,
+				'fields'           => 'ids',
+				'suppress_filters' => true,
+			)
+		);
+		$found = $by_title;
+	}
+	return $found ? (int) $found[0] : 0;
+}
+
+/**
  * One series card. With an Elementor template ID, that template is drawn
  * with this series as "the current series" (the plugin's dynamic tags read
  * it). Otherwise a plain card: image, name, Bible books.
  */
 function nfo_sermons_series_card( WP_Term $series, $template_id = 0 ) {
-	if ( $template_id && class_exists( '\Elementor\Plugin' ) ) {
+	static $drawing = array(); // Guard: a template that contains this list mustn't draw itself forever.
+	if ( $template_id && class_exists( '\Elementor\Plugin' ) && empty( $drawing[ $template_id ] ) ) {
+		$drawing[ $template_id ] = true;
 		nfo_sermons_current_list_term( $series );
 		$html = \Elementor\Plugin::instance()->frontend->get_builder_content_for_display( (int) $template_id, true );
 		nfo_sermons_current_list_term( null );
+		unset( $drawing[ $template_id ] );
 		return '<div class="nfo-series-item">' . $html . '</div>';
 	}
 
@@ -238,11 +280,13 @@ function nfo_sermons_series_card( WP_Term $series, $template_id = 0 ) {
 /**
  * [nfo_series_list]
  *
- *   template=""           Elementor template ID for each card (Loop Item)
+ *   template=""           Elementor template for each card (Loop Item): its ID, slug or
+ *                         title. A slug or title still works after the template is
+ *                         imported into another site, where its ID changes.
  *   featured="yes"        featured series on top (hidden while filtering): a series
  *                         ID, else the ticked "Feature" series most recently
  *                         preached, else the latest series. "no" = one grid.
- *   featured_template=""  Elementor template ID for it (default: template)
+ *   featured_template=""  Elementor template for it, ID, slug or title (default: template)
  *   per_page="12"
  *   filter="yes"          "no" turns the filter off (small sites)
  *   filter_fields="search,book"
@@ -281,7 +325,7 @@ function nfo_sermons_series_list_shortcode( $atts ) {
 	$per_page  = max( 1, (int) $atts['per_page'] );
 	// phpcs:ignore WordPress.Security.NonceVerification -- read-only.
 	$page     = isset( $_GET['series_page'] ) ? max( 1, (int) $_GET['series_page'] ) : 1;
-	$template = (int) $atts['template'];
+	$template = nfo_sermons_elementor_template_id( $atts['template'] );
 	$html     = '<div class="nfo-series-list" style="--nfo-columns:' . max( 1, (int) $atts['columns'] ) . '">';
 
 	// Filter form.
@@ -334,7 +378,7 @@ function nfo_sermons_series_list_shortcode( $atts ) {
 	if ( $featured_id && 1 === $page ) {
 		$featured = get_term( $featured_id, 'series' );
 		if ( $featured instanceof WP_Term ) {
-			$html .= '<div class="nfo-series-featured">' . nfo_sermons_series_card( $featured, (int) $atts['featured_template'] ?: $template ) . '</div>';
+			$html .= '<div class="nfo-series-featured">' . nfo_sermons_series_card( $featured, nfo_sermons_elementor_template_id( $atts['featured_template'] ) ?: $template ) . '</div>';
 		}
 	}
 
