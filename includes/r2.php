@@ -169,6 +169,8 @@ function nfo_sermons_r2_queue_attachment( $attachment_id, $force = false ) {
 	}
 	$file = get_attached_file( $attachment_id );
 	if ( ! $file || ! file_exists( $file ) ) {
+		// No server copy: perhaps an older offload plugin moved it to the bucket already.
+		nfo_sermons_r2_adopt( $attachment_id );
 		return false;
 	}
 	update_post_meta( $attachment_id, 'nfo_r2_status', 'queued' );
@@ -212,8 +214,11 @@ add_action( 'save_post', 'nfo_sermons_r2_after_save', 25, 2 );
 function nfo_sermons_r2_queue_all() {
 	$count = 0;
 	foreach ( nfo_sermons_r2_all_attachments() as $attachment_id ) {
+		$before = get_post_meta( $attachment_id, 'nfo_r2_status', true );
 		if ( nfo_sermons_r2_queue_attachment( $attachment_id ) ) {
 			$count++;
+		} elseif ( 'done' !== $before && 'done' === get_post_meta( $attachment_id, 'nfo_r2_status', true ) ) {
+			$count++; // Already in the bucket: linked, nothing to send.
 		}
 	}
 	if ( $count ) {
@@ -541,6 +546,48 @@ function nfo_sermons_r2_sign( $method, $host, $path, array $extra = array(), $qu
 	return $headers;
 }
 
+/**
+ * A file with no server copy that is already in the bucket (e.g. moved there
+ * by WP Offload Media for the old sermons plugin): link to it as it is.
+ * Tries WP Offload Media's own record of the key first, then this plugin's
+ * key (Folder in bucket + uploads path). Returns true if adopted.
+ */
+function nfo_sermons_r2_adopt( $attachment_id ) {
+	if ( '' === nfo_sermons_r2_base() || 'done' === get_post_meta( $attachment_id, 'nfo_r2_status', true ) ) {
+		return false;
+	}
+	$keys = array();
+	global $wpdb;
+	$table = $wpdb->prefix . 'as3cf_items';
+	if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$path = $wpdb->get_var( $wpdb->prepare( "SELECT path FROM {$table} WHERE source_id = %d AND source_type = 'media-library' ORDER BY id DESC LIMIT 1", $attachment_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		if ( $path ) {
+			$keys[] = ltrim( (string) $path, '/' );
+		}
+	}
+	$keys[] = nfo_sermons_r2_key( $attachment_id );
+	$keys[] = 'wp-content/uploads/' . nfo_sermons_upload_path( $attachment_id );
+
+	foreach ( array_unique( array_filter( $keys ) ) as $key ) {
+		$response = wp_remote_head( nfo_sermons_r2_url( $key ), array( 'timeout' => 10, 'redirection' => 0 ) );
+		if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+			continue;
+		}
+		$bytes = (int) wp_remote_retrieve_header( $response, 'content-length' );
+		update_post_meta( $attachment_id, 'nfo_r2_key', $key );
+		update_post_meta( $attachment_id, 'nfo_r2_bytes', (string) $bytes );
+		update_post_meta( $attachment_id, 'nfo_r2_status', 'done' );
+		update_post_meta( $attachment_id, 'nfo_r2_local_removed', '1' );
+		update_post_meta( $attachment_id, 'nfo_file_tidied', '1' ); // Its address is already out there.
+		foreach ( array( 'nfo_r2_next', 'nfo_r2_error', 'nfo_r2_attempts' ) as $meta ) {
+			delete_post_meta( $attachment_id, $meta );
+		}
+		nfo_sermons_filter_bump();
+		return true;
+	}
+	return false;
+}
+
 /* ------------------------------------------------------------------------
  * Local copies
  * --------------------------------------------------------------------- */
@@ -771,7 +818,7 @@ function nfo_sermons_r2_notices() {
 	if ( isset( $_GET['nfo_r2_queued'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 		$n = (int) $_GET['nfo_r2_queued']; // phpcs:ignore WordPress.Security.NonceVerification
 		/* translators: %d: number of files */
-		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( sprintf( _n( '%d file queued for R2.', '%d files queued for R2.', $n, 'nfo-sermons' ), $n ) ) . '</p></div>';
+		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( sprintf( _n( '%d file queued for R2 (or found there already).', '%d files queued for R2 (or found there already).', $n, 'nfo-sermons' ), $n ) ) . '</p></div>';
 	}
 	if ( ! nfo_sermons_r2_active() ) {
 		return;
