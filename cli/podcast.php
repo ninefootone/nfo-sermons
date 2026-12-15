@@ -93,9 +93,16 @@ class NFO_Sermons_Podcast_Command {
 		$index = array();
 		$ids   = get_posts( array( 'post_type' => NFO_SERMON_POST_TYPE, 'post_status' => 'any', 'posts_per_page' => -1, 'fields' => 'ids', 'no_found_rows' => true ) );
 		foreach ( $ids as $id ) {
-			$url = nfo_sermons_audio_url( $id, 'audio' );
-			foreach ( $this->keys( $url ) as $key ) {
-				$index[ $key ] = (int) $id;
+			$names = array( nfo_sermons_audio_url( $id, 'audio' ) );
+			// The name it had before Tidy file names renamed it (e.g. ChurchBuilder's).
+			$attachment = (int) get_post_meta( $id, 'nfo_sermon_audio_id', true );
+			if ( $attachment ) {
+				$names[] = (string) get_post_meta( $attachment, 'nfo_original_file', true );
+			}
+			foreach ( array_filter( $names ) as $url ) {
+				foreach ( $this->keys( $url ) as $key ) {
+					$index[ $key ] = (int) $id;
+				}
 			}
 		}
 		return $index;

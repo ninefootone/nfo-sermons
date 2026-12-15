@@ -28,6 +28,7 @@ function nfo_sermons_setting_defaults() {
 		'base_styles'        => '1',
 		'audio_player'       => 'own',
 		'templates'          => '1',
+		'tidy_file_names'    => '1',
 		// Order.
 		'series_order'       => 'ASC',  // Oldest first inside a series.
 		'same_day_order'     => 'ASC',  // Earliest first on the same day.
@@ -103,6 +104,7 @@ function nfo_sermons_setting_fields() {
 				'show_audio_url'  => array( 'bool', __( 'Audio URL field', 'nfo-sermons' ), __( 'Show a field for audio hosted elsewhere, as well as the upload.', 'nfo-sermons' ) ),
 				'base_styles'     => array( 'bool', __( 'Base styles', 'nfo-sermons' ), __( 'A plain starting look for the filter, audio player and built-in templates, in your Elementor primary colour. Your own CSS still wins. Unticked: no look at all, only what is needed to work.', 'nfo-sermons' ) ),
 				'audio_player'    => array( 'choice', __( 'Audio player', 'nfo-sermons' ), __( 'The plugin\'s own player has play, a seek bar, time and speed, with colours and shape you can set. WordPress\'s player has a volume control but no speed.', 'nfo-sermons' ), array( 'own' => __( 'Plugin player', 'nfo-sermons' ), 'wordpress' => __( 'WordPress player', 'nfo-sermons' ) ) ),
+				'tidy_file_names' => array( 'bool', __( 'Tidy file names', 'nfo-sermons' ), __( 'Renames a sermon\'s files when it is first published, e.g. 2025-12-14-northside-isaiah-9-1-7.mp3, so downloads have useful names. Each file is renamed once only. Unticked: files keep the name they were uploaded with.', 'nfo-sermons' ) ),
 				'templates'       => array( 'bool', __( 'Built-in templates', 'nfo-sermons' ), __( 'Plain sermon pages (listing and single) that use your theme\'s fonts and colours. An Elementor Pro Theme Builder template still replaces them wherever its conditions match. Unticked: your theme\'s own archive pages.', 'nfo-sermons' ) ),
 			),
 		),
