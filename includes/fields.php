@@ -99,6 +99,9 @@ function nfo_sermons_term_fields() {
 			'nfo_podcast_title'       => array( 'type' => 'text', 'label' => __( 'Podcast title', 'nfo-sermons' ) ),
 			'nfo_podcast_description' => array( 'type' => 'text', 'label' => __( 'Podcast description', 'nfo-sermons' ) ),
 			'nfo_podcast_artwork'     => array( 'type' => 'id', 'label' => __( 'Podcast artwork', 'nfo-sermons' ) ),
+			'nfo_podcast_author'      => array( 'type' => 'text', 'label' => __( 'Podcast author', 'nfo-sermons' ) ),
+			'nfo_podcast_email'       => array( 'type' => 'text', 'label' => __( 'Podcast contact email', 'nfo-sermons' ) ),
+			'nfo_podcast_language'    => array( 'type' => 'text', 'label' => __( 'Podcast language', 'nfo-sermons' ) ),
 			'latest_sermon_date'  => $latest,
 		),
 		'nfo_book'    => array(

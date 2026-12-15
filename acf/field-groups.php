@@ -63,6 +63,9 @@ function nfo_sermons_register_acf_groups() {
 			'nfo_podcast_title'       => array( 'instructions' => __( 'This church\'s own podcast feed. Blank: the site podcast title plus the church name.', 'nfo-sermons' ) ),
 			'nfo_podcast_description' => array( 'type' => 'textarea', 'rows' => 3, 'instructions' => __( 'Blank: the site podcast description.', 'nfo-sermons' ) ),
 			'nfo_podcast_artwork'     => array( 'type' => 'image', 'instructions' => __( 'Square, 1400–3000px. Blank: the site podcast artwork.', 'nfo-sermons' ) ),
+			'nfo_podcast_author'      => array( 'instructions' => __( 'Blank: the site podcast author.', 'nfo-sermons' ) ),
+			'nfo_podcast_email'       => array( 'type' => 'email', 'instructions' => __( 'For Apple to confirm ownership of this church\'s feed. Blank: the site podcast email.', 'nfo-sermons' ) ),
+			'nfo_podcast_language'    => array( 'instructions' => __( 'e.g. en-gb. Blank: the site podcast language.', 'nfo-sermons' ) ),
 		),
 		'nfo_service' => array( 'nfo_service_time' => array( 'instructions' => __( 'Used as the sermon time when a sermon has none.', 'nfo-sermons' ) ) ),
 	);

@@ -156,6 +156,12 @@ function nfo_sermons_podcast_channel( $church = null ) {
 		$title = (string) get_term_meta( $church->term_id, 'nfo_podcast_title', true );
 		$desc  = (string) get_term_meta( $church->term_id, 'nfo_podcast_description', true );
 		$art   = (int) get_term_meta( $church->term_id, 'nfo_podcast_artwork', true );
+		foreach ( array( 'author', 'email', 'language' ) as $field ) {
+			$own = trim( (string) get_term_meta( $church->term_id, 'nfo_podcast_' . $field, true ) );
+			if ( '' !== $own ) {
+				$channel[ $field ] = $own;
+			}
+		}
 		$channel['title']       = '' !== $title ? $title : $channel['title'] . ' – ' . html_entity_decode( $church->name, ENT_QUOTES, 'UTF-8' );
 		$channel['description'] = '' !== $desc ? $desc : $channel['description'];
 		$channel['artwork']     = $art ? $art : $channel['artwork'];
