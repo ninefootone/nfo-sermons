@@ -9,8 +9,9 @@
  *
  * Who wins, most important first:
  *   1. Elementor Pro Theme Builder: an Archive/Single template whose
- *      conditions match this page. Elementor swaps the template on
- *      template_include at priority 11, after this (10).
+ *      conditions match this page. We step aside when Elementor has one
+ *      (nfo_sermons_elementor_has_location), so the theme's file can
+ *      call elementor_theme_do_location().
  *   2. The theme's own file: single-nfo_sermon.php, archive-nfo_sermon.php, taxonomy-series.php,
  *      … or nfo-sermons/archive.php in the (child) theme, which replaces
  *      the plugin's templates/archive.php (copy it there to change it).
@@ -38,8 +39,35 @@ function nfo_sermons_locate_template( $name ) {
 	return $theme ? $theme : NFO_SERMONS_DIR . 'templates/' . $name;
 }
 
+/**
+ * Does an Elementor Pro Theme Builder template match this page?
+ *
+ * With themes that support Elementor locations (Hello Elementor and most
+ * Elementor-friendly themes), Elementor doesn't swap the template file: it
+ * waits for the theme's single.php / archive.php to call
+ * elementor_theme_do_location(). Our template files don't, so we must
+ * stand aside whenever Elementor has a matching template.
+ *
+ * @param string $location 'single' or 'archive'.
+ */
+function nfo_sermons_elementor_has_location( $location ) {
+	if ( ! class_exists( '\ElementorPro\Modules\ThemeBuilder\Module' ) ) {
+		return false;
+	}
+	try {
+		$manager = \ElementorPro\Modules\ThemeBuilder\Module::instance()->get_conditions_manager();
+		return (bool) $manager->get_documents_for_location( $location );
+	} catch ( \Throwable $e ) {
+		return false;
+	}
+}
+
 function nfo_sermons_template_include( $template ) {
 	if ( '1' !== nfo_sermons_setting( 'templates' ) || ( function_exists( 'wp_is_block_theme' ) && wp_is_block_theme() ) ) {
+		return $template;
+	}
+	if ( ( is_singular( NFO_SERMON_POST_TYPE ) && nfo_sermons_elementor_has_location( 'single' ) )
+		|| ( nfo_sermons_template_is_archive() && nfo_sermons_elementor_has_location( 'archive' ) ) ) {
 		return $template;
 	}
 	if ( is_singular( NFO_SERMON_POST_TYPE ) ) {
