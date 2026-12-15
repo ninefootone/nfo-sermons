@@ -58,6 +58,11 @@ function nfo_sermons_post_fields() {
 		// Calculated on save (step 3).
 		'nfo_sermon_audio_duration'  => array( 'type' => 'int', 'label' => __( 'Audio length (seconds)', 'nfo-sermons' ), 'auto' => true ),
 		'nfo_sermon_audio_bytes'     => array( 'type' => 'int', 'label' => __( 'Audio size (bytes)', 'nfo-sermons' ), 'auto' => true ),
+		// Uploads path of each audio slot (or its URL), for the Sermon Stats plugin.
+		'nfo_sermon_audio_path'      => array( 'type' => 'text', 'label' => __( 'Audio path', 'nfo-sermons' ), 'auto' => true ),
+		'nfo_sermon_audio_2_path'    => array( 'type' => 'text', 'label' => __( 'Audio 2 path', 'nfo-sermons' ), 'auto' => true ),
+		'nfo_sermon_audio_3_path'    => array( 'type' => 'text', 'label' => __( 'Audio 3 path', 'nfo-sermons' ), 'auto' => true ),
+		'nfo_sermon_audio_4_path'    => array( 'type' => 'text', 'label' => __( 'Audio 4 path', 'nfo-sermons' ), 'auto' => true ),
 		'nfo_sermon_day'             => array( 'type' => 'date', 'label' => __( 'Sort day', 'nfo-sermons' ), 'auto' => true ),
 		'nfo_sermon_resolved_time'   => array( 'type' => 'time', 'label' => __( 'Sort time', 'nfo-sermons' ), 'auto' => true ),
 

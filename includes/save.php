@@ -172,6 +172,9 @@ function nfo_sermons_sync_audio_info( $post_id ) {
 			$file = get_attached_file( $attachment_id );
 			if ( $file && file_exists( $file ) ) {
 				$bytes = (string) filesize( $file );
+			} else {
+				// Only on R2 now: the size recorded when it was sent.
+				$bytes = (string) get_post_meta( $attachment_id, 'nfo_r2_bytes', true );
 			}
 		}
 	}

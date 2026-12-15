@@ -55,6 +55,11 @@ function nfo_sermons_setting_defaults() {
 		'podcast_language'    => 'en-gb',
 		'podcast_limit'       => '0',    // 0 = every episode.
 		'podcast_old_url'     => '',
+		// Files on Cloudflare R2 (keys are wp-config constants, see includes/r2.php).
+		'r2_enabled'          => '0',
+		'r2_base'             => '',     // e.g. https://examplechurch.sermons.download
+		'r2_scope'            => 'main', // main | audio | all
+		'r2_remove_local'     => '0',
 	);
 }
 
@@ -71,7 +76,7 @@ function nfo_sermons_setting( $key ) {
 
 /**
  * The settings, written out the same way for the page and for sanitising.
- * type: slug | path | bool | order | choice | int | count | email | text | textarea | image
+ * type: slug | path | bool | order | choice | int | count | email | url | text | textarea | image
  */
 function nfo_sermons_setting_fields() {
 	return array(
@@ -130,6 +135,17 @@ function nfo_sermons_setting_fields() {
 				'podcast_language'    => array( 'text', __( 'Language', 'nfo-sermons' ), __( 'e.g. en-gb', 'nfo-sermons' ) ),
 				'podcast_limit'       => array( 'count', __( 'Episodes in the feed', 'nfo-sermons' ), __( 'The newest this many. 0: every episode. Very long feeds are slow for some apps; 300 is plenty.', 'nfo-sermons' ) ),
 				'podcast_old_url'     => array( 'text', __( 'Old feed address', 'nfo-sermons' ), __( 'Moving from another system on this same domain? Paste its feed address and it will redirect permanently here, so subscribers move across.', 'nfo-sermons' ) ),
+			),
+		),
+		'files'     => array(
+			'title'  => __( 'Files on Cloudflare R2', 'nfo-sermons' ),
+			'tab'    => __( 'Files', 'nfo-sermons' ),
+			'intro'  => __( 'Optional. Sermon files still upload to this site; a background job then copies each one to R2 and checks it through the files address before its links switch over. Until then it plays from this site. The R2 keys go in wp-config.php: NFO_SERMONS_R2_ACCOUNT_ID, NFO_SERMONS_R2_ACCESS_KEY, NFO_SERMONS_R2_SECRET_KEY and NFO_SERMONS_R2_BUCKET.', 'nfo-sermons' ),
+			'fields' => array(
+				'r2_enabled'      => array( 'bool', __( 'Send files to R2', 'nfo-sermons' ), __( 'Ticked: new sermon files go to R2 and files already there are linked from the files address. Unticked: every link points at this site again (files with no server copy would break).', 'nfo-sermons' ) ),
+				'r2_base'         => array( 'url', __( 'Files address', 'nfo-sermons' ), __( 'Where the Worker serves this church\'s bucket, e.g. https://examplechurch.sermons.download. Listening stats are sent here too.', 'nfo-sermons' ) ),
+				'r2_scope'        => array( 'choice', __( 'Which files', 'nfo-sermons' ), __( 'Artwork and images always stay on this site.', 'nfo-sermons' ), array( 'main' => __( 'Main audio', 'nfo-sermons' ), 'audio' => __( 'All audio', 'nfo-sermons' ), 'all' => __( 'All audio and downloads', 'nfo-sermons' ) ) ),
+				'r2_remove_local' => array( 'bool', __( 'Remove server copies', 'nfo-sermons' ), __( 'Ticked: once a file is checked on R2, its copy on this server is deleted (the Media Library entry stays). Leave unticked until the site has run on R2 for a few weeks.', 'nfo-sermons' ) ),
 			),
 		),
 		'downloads' => array(
@@ -209,6 +225,9 @@ function nfo_sermons_sanitize_settings( $input ) {
 					break;
 				case 'email':
 					$value = sanitize_email( (string) $value );
+					break;
+				case 'url':
+					$value = untrailingslashit( esc_url_raw( trim( (string) $value ), array( 'https' ) ) );
 					break;
 				case 'image':
 					$value = ctype_digit( (string) $value ) ? (string) $value : '';
@@ -374,6 +393,8 @@ function nfo_sermons_settings_page() {
 									<input type="number" min="0" max="20" class="small-text" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $field ); ?>" value="<?php echo esc_attr( $value ); ?>">
 								<?php elseif ( 'count' === $type ) : ?>
 									<input type="number" min="0" max="5000" class="small-text" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $field ); ?>" value="<?php echo esc_attr( $value ); ?>">
+								<?php elseif ( 'url' === $type ) : ?>
+									<input type="url" class="regular-text code" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $field ); ?>" value="<?php echo esc_attr( $value ); ?>" placeholder="https://">
 								<?php elseif ( 'email' === $type ) : ?>
 									<input type="email" class="regular-text" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $field ); ?>" value="<?php echo esc_attr( $value ); ?>">
 								<?php elseif ( 'textarea' === $type ) : ?>
@@ -398,6 +419,9 @@ function nfo_sermons_settings_page() {
 				<?php
 				if ( 'podcast' === $section_key && function_exists( 'nfo_sermons_podcast_church_settings' ) ) {
 					nfo_sermons_podcast_church_settings();
+				}
+				if ( 'files' === $section_key && function_exists( 'nfo_sermons_r2_status_box' ) ) {
+					nfo_sermons_r2_status_box();
 				}
 				?>
 				</div>
