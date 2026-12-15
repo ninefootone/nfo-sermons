@@ -93,12 +93,12 @@ function nfo_sermons_setting_fields() {
 		'features'  => array(
 			'title'  => __( 'Features', 'nfo-sermons' ),
 			'fields' => array(
-				'multi_church'    => array( 'bool', __( 'More than one church', 'nfo-sermons' ), __( 'Off hides Churches everywhere in the admin. Existing church tags are kept.', 'nfo-sermons' ) ),
-				'service_enabled' => array( 'bool', __( 'Services', 'nfo-sermons' ), __( 'Morning, Evening, Midweek… Off hides Services. Existing service tags are kept.', 'nfo-sermons' ) ),
+				'multi_church'    => array( 'bool', __( 'More than one church', 'nfo-sermons' ), __( 'Unticked hides Churches everywhere in the admin. Existing church tags are kept.', 'nfo-sermons' ) ),
+				'service_enabled' => array( 'bool', __( 'Services', 'nfo-sermons' ), __( 'Morning, Evening, Midweek… Unticked hides Services. Existing service tags are kept.', 'nfo-sermons' ) ),
 				'show_audio_url'  => array( 'bool', __( 'Audio URL field', 'nfo-sermons' ), __( 'Show a field for audio hosted elsewhere, as well as the upload.', 'nfo-sermons' ) ),
-				'base_styles'     => array( 'bool', __( 'Base styles', 'nfo-sermons' ), __( 'A plain starting look for the filter, audio player and built-in templates, in your Elementor primary colour. Your own CSS still wins. Off: no look at all, only what is needed to work.', 'nfo-sermons' ) ),
+				'base_styles'     => array( 'bool', __( 'Base styles', 'nfo-sermons' ), __( 'A plain starting look for the filter, audio player and built-in templates, in your Elementor primary colour. Your own CSS still wins. Unticked: no look at all, only what is needed to work.', 'nfo-sermons' ) ),
 				'audio_player'    => array( 'choice', __( 'Audio player', 'nfo-sermons' ), __( 'The plugin\'s own player has play, a seek bar, time and speed, with colours and shape you can set. WordPress\'s player has a volume control but no speed.', 'nfo-sermons' ), array( 'own' => __( 'Plugin player', 'nfo-sermons' ), 'wordpress' => __( 'WordPress player', 'nfo-sermons' ) ) ),
-				'templates'       => array( 'bool', __( 'Built-in templates', 'nfo-sermons' ), __( 'Plain sermon pages (listing and single) that use your theme\'s fonts and colours. An Elementor Pro Theme Builder template still replaces them wherever its conditions match. Off: your theme\'s own archive pages.', 'nfo-sermons' ) ),
+				'templates'       => array( 'bool', __( 'Built-in templates', 'nfo-sermons' ), __( 'Plain sermon pages (listing and single) that use your theme\'s fonts and colours. An Elementor Pro Theme Builder template still replaces them wherever its conditions match. Unticked: your theme\'s own archive pages.', 'nfo-sermons' ) ),
 			),
 		),
 		'order'     => array(
@@ -120,7 +120,7 @@ function nfo_sermons_setting_fields() {
 				home_url( '/feed/podcast-church/{church-slug}/' )
 			),
 			'fields' => array(
-				'podcast_enabled'     => array( 'bool', __( 'Podcast feeds', 'nfo-sermons' ), __( 'Off: no podcast feeds.', 'nfo-sermons' ) ),
+				'podcast_enabled'     => array( 'bool', __( 'Podcast feeds', 'nfo-sermons' ), __( 'Ticked: the feeds above are live. Unticked: no podcast feeds.', 'nfo-sermons' ) ),
 				'podcast_title'       => array( 'text', __( 'Podcast title', 'nfo-sermons' ), __( 'Blank: the site name.', 'nfo-sermons' ) ),
 				'podcast_description' => array( 'textarea', __( 'Description', 'nfo-sermons' ) ),
 				'podcast_author'      => array( 'text', __( 'Author', 'nfo-sermons' ), __( 'Shown as the podcast\'s author, e.g. the church name. Blank: the site name.', 'nfo-sermons' ) ),
@@ -363,7 +363,7 @@ function nfo_sermons_settings_page() {
 									<code><?php echo esc_html( trailingslashit( home_url() ) ); ?></code><input type="text" class="regular-text code" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $field ); ?>" value="<?php echo esc_attr( $value ); ?>">
 								<?php elseif ( 'bool' === $type ) : ?>
 									<input type="hidden" name="<?php echo esc_attr( $field ); ?>" value="0">
-									<input type="checkbox" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $field ); ?>" value="1" <?php checked( $value, '1' ); ?>>
+									<label><input type="checkbox" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $field ); ?>" value="1" <?php checked( $value, '1' ); ?>> <?php esc_html_e( 'On', 'nfo-sermons' ); ?></label>
 								<?php elseif ( 'order' === $type || 'choice' === $type ) : ?>
 									<select id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $field ); ?>">
 										<?php foreach ( $def[3] as $opt => $label ) : ?>
