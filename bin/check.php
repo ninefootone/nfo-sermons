@@ -122,7 +122,7 @@ foreach ( $calls as $call ) {
 		continue;
 	}
 	// Strings that are names of options, nonces or filters, not callbacks.
-	$not_callbacks = array( 'nfo_sermons_settings', 'nfo_sermons_flush_rewrites', 'nfo_sermons_pickers', 'nfo_sermons_elementor_current_term', 'nfo_sermons_series_card_html', 'nfo_sermons_series_list_args', 'nfo_sermons_podcast_query_args', 'nfo_sermons_podcast_item', 'nfo_sermons_podcast_channel', 'nfo_sermons_podcast_cache_ttl', 'nfo_sermons_podcast_rules', 'nfo_sermons_podcast_xml_text', 'nfo_sermons_podcast_xml_url', 'nfo_sermons_deleted_terms', 'nfo_sermons_filter_version', 'nfo_sermons_tidy_term_screens' );
+	$not_callbacks = array( 'nfo_sermons_settings', 'nfo_sermons_flush_rewrites', 'nfo_sermons_pickers', 'nfo_sermons_elementor_current_term', 'nfo_sermons_series_card_html', 'nfo_sermons_series_list_args', 'nfo_sermons_podcast_query_args', 'nfo_sermons_podcast_item', 'nfo_sermons_podcast_channel', 'nfo_sermons_podcast_cache_ttl', 'nfo_sermons_podcast_bypass_maintenance', 'nfo_sermons_podcast_rules', 'nfo_sermons_podcast_xml_text', 'nfo_sermons_podcast_xml_url', 'nfo_sermons_deleted_terms', 'nfo_sermons_filter_version', 'nfo_sermons_tidy_term_screens' );
 	if ( $is_string && in_array( strtolower( $name ), $not_callbacks, true ) ) {
 		continue;
 	}

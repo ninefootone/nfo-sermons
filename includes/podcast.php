@@ -51,6 +51,42 @@ function nfo_sermons_podcast_url( $church = null ) {
 	return home_url( user_trailingslashit( 'feed/podcast' ) );
 }
 
+/*
+ * Sent early, at template_redirect priority 1: a "coming soon" or
+ * maintenance mode (Elementor's, for one) would otherwise replace the feed
+ * with its holding page, which podcast apps can't read. The feed only lists
+ * published sermons, so it is safe to serve while the site is hidden.
+ * Opt out: add_filter( 'nfo_sermons_podcast_bypass_maintenance', '__return_false' ).
+ */
+add_action(
+	'template_redirect',
+	static function () {
+		if ( is_feed( 'podcast' ) && nfo_sermons_podcast_enabled() && apply_filters( 'nfo_sermons_podcast_bypass_maintenance', true ) ) {
+			nfo_sermons_podcast_render();
+			exit;
+		}
+	},
+	1
+);
+
+/**
+ * WordPress sends application/octet-stream for feed types it doesn't know,
+ * which makes browsers download the feed. Browsers get text/xml so the
+ * feed shows on screen; podcast apps get application/rss+xml.
+ */
+function nfo_sermons_podcast_content_type() {
+	$accept = isset( $_SERVER['HTTP_ACCEPT'] ) ? (string) wp_unslash( $_SERVER['HTTP_ACCEPT'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- compared only.
+	return false !== strpos( $accept, 'text/html' ) ? 'text/xml' : 'application/rss+xml';
+}
+add_filter(
+	'feed_content_type',
+	static function ( $type, $feed ) {
+		return 'podcast' === $feed ? nfo_sermons_podcast_content_type() : $type;
+	},
+	10,
+	2
+);
+
 /* ------------------------------------------------------------------------
  * Old feed address → new feed (switching from another system)
  * --------------------------------------------------------------------- */
@@ -332,8 +368,16 @@ function nfo_sermons_podcast_render() {
 
 	// Podcast apps poll often: let them skip the download when nothing changed.
 	$etag = '"' . md5( $xml ) . '"';
-	header( 'Content-Type: application/rss+xml; charset=UTF-8' );
+	header( 'Content-Type: ' . nfo_sermons_podcast_content_type() . '; charset=UTF-8' );
 	header( 'ETag: ' . $etag );
+	header( 'Vary: Accept' );
+	// The feed has its own cache (above), cleared when sermons change; a page
+	// cache (LiteSpeed and others) would keep serving an old copy.
+	header( 'Cache-Control: no-cache' );
+	header( 'X-LiteSpeed-Cache-Control: no-cache' );
+	if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+		define( 'DONOTCACHEPAGE', true );
+	}
 	header( 'X-Robots-Tag: noindex, follow' );
 	if ( isset( $_SERVER['HTTP_IF_NONE_MATCH'] ) && trim( wp_unslash( $_SERVER['HTTP_IF_NONE_MATCH'] ) ) === $etag ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- compared only.
 		status_header( 304 );
