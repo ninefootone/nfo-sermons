@@ -9,6 +9,8 @@
  *   nfo-hide-on-church    everywhere except church pages
  *   nfo-main-and-church-only  on the main listing and church pages, not
  *                         on speaker/series/book/service/topic pages
+ *   nfo-hide-on-series    hidden on series pages (e.g. a card's "Series:" line)
+ *   nfo-hide-on-speaker   hidden on speaker pages
  *   nfo-hide-when-filtered  hidden while a filter or search is applied
  */
 body:not(.post-type-archive-nfo_sermon) .nfo-main-only,
@@ -16,6 +18,8 @@ body.post-type-archive-nfo_sermon .nfo-hide-on-main,
 body:not(.tax-nfo_church) .nfo-church-only,
 body.tax-nfo_church .nfo-hide-on-church,
 body:not(.post-type-archive-nfo_sermon):not(.tax-nfo_church) .nfo-main-and-church-only,
+body.tax-series .nfo-hide-on-series,
+body.tax-nfo_speaker .nfo-hide-on-speaker,
 body.nfo-filtered .nfo-hide-when-filtered {
 	display: none !important;
 }
