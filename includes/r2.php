@@ -45,6 +45,26 @@ function nfo_sermons_r2_missing_constants() {
 	return $missing;
 }
 
+/**
+ * A common mix-up: R2 shows a 40-character "Token value" beside the
+ * 32-character Access Key ID and 64-character Secret Access Key. Returns a
+ * message, or '' if the lengths look right.
+ */
+function nfo_sermons_r2_key_problem() {
+	if ( nfo_sermons_r2_missing_constants() ) {
+		return '';
+	}
+	if ( 32 !== strlen( trim( NFO_SERMONS_R2_ACCESS_KEY ) ) ) {
+		/* translators: %d: length */
+		return sprintf( __( 'NFO_SERMONS_R2_ACCESS_KEY is %d characters; R2\'s Access Key ID is 32. Check it isn\'t the "Token value".', 'nfo-sermons' ), strlen( trim( NFO_SERMONS_R2_ACCESS_KEY ) ) );
+	}
+	if ( 64 !== strlen( trim( NFO_SERMONS_R2_SECRET_KEY ) ) ) {
+		/* translators: %d: length */
+		return sprintf( __( 'NFO_SERMONS_R2_SECRET_KEY is %d characters; R2\'s Secret Access Key is 64.', 'nfo-sermons' ), strlen( trim( NFO_SERMONS_R2_SECRET_KEY ) ) );
+	}
+	return '';
+}
+
 /** Keys and bucket are set, so files can be sent. */
 function nfo_sermons_r2_configured() {
 	return ! nfo_sermons_r2_missing_constants();
@@ -325,6 +345,10 @@ function nfo_sermons_r2_send( $attachment_id ) {
 	if ( ! nfo_sermons_r2_configured() ) {
 		return new WP_Error( 'nfo_r2_config', __( 'R2 keys are missing from wp-config.php.', 'nfo-sermons' ) );
 	}
+	$problem = nfo_sermons_r2_key_problem();
+	if ( '' !== $problem ) {
+		return new WP_Error( 'nfo_r2_put', $problem );
+	}
 	if ( '' === nfo_sermons_r2_base() ) {
 		return new WP_Error( 'nfo_r2_base', __( 'The files address is not set.', 'nfo-sermons' ) );
 	}
@@ -401,7 +425,7 @@ function nfo_sermons_r2_endpoint() {
 	if ( defined( 'NFO_SERMONS_R2_ENDPOINT' ) && '' !== (string) NFO_SERMONS_R2_ENDPOINT ) {
 		return untrailingslashit( (string) NFO_SERMONS_R2_ENDPOINT );
 	}
-	return 'https://' . NFO_SERMONS_R2_ACCOUNT_ID . '.r2.cloudflarestorage.com';
+	return 'https://' . trim( NFO_SERMONS_R2_ACCOUNT_ID ) . '.r2.cloudflarestorage.com';
 }
 
 /**
@@ -414,7 +438,7 @@ function nfo_sermons_r2_put( $file, $key, $type, $size ) {
 	}
 	$endpoint = nfo_sermons_r2_endpoint();
 	$host     = (string) wp_parse_url( $endpoint, PHP_URL_HOST );
-	$path     = '/' . rawurlencode( NFO_SERMONS_R2_BUCKET ) . '/' . implode( '/', array_map( 'rawurlencode', explode( '/', $key ) ) );
+	$path     = '/' . rawurlencode( trim( NFO_SERMONS_R2_BUCKET ) ) . '/' . implode( '/', array_map( 'rawurlencode', explode( '/', $key ) ) );
 	$headers  = nfo_sermons_r2_sign( 'PUT', $host, $path, array( 'content-type' => $type ) );
 
 	$handle = fopen( $file, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions
@@ -451,6 +475,9 @@ function nfo_sermons_r2_put( $file, $key, $type, $size ) {
 	}
 	if ( $code < 200 || $code > 299 ) {
 		$reason = preg_match( '#<Code>([^<]+)</Code>#', (string) $body, $m ) ? $m[1] : '';
+		if ( preg_match( '#<Message>([^<]+)</Message>#', (string) $body, $m ) ) {
+			$reason .= ': ' . $m[1];
+		}
 		$hint   = in_array( $code, array( 401, 403 ), true ) ? __( 'Check the keys and that the token can write to this bucket.', 'nfo-sermons' ) : '';
 		/* translators: 1: HTTP status, 2: R2 error code, 3: hint */
 		return new WP_Error( 'nfo_r2_put', trim( sprintf( __( 'R2 refused the file (%1$d %2$s). %3$s', 'nfo-sermons' ), $code, $reason, $hint ) ) );
@@ -486,14 +513,14 @@ function nfo_sermons_r2_sign( $method, $host, $path, array $extra = array(), $qu
 	$request = implode( "\n", array( $method, $path, $query, $canonical_headers, $signed, 'UNSIGNED-PAYLOAD' ) );
 	$to_sign = implode( "\n", array( 'AWS4-HMAC-SHA256', $amzdate, $scope, hash( 'sha256', $request ) ) );
 
-	$k = hash_hmac( 'sha256', $day, 'AWS4' . NFO_SERMONS_R2_SECRET_KEY, true );
+	$k = hash_hmac( 'sha256', $day, 'AWS4' . trim( NFO_SERMONS_R2_SECRET_KEY ), true );
 	$k = hash_hmac( 'sha256', 'auto', $k, true );
 	$k = hash_hmac( 'sha256', 's3', $k, true );
 	$k = hash_hmac( 'sha256', 'aws4_request', $k, true );
 
 	$headers['authorization'] = sprintf(
 		'AWS4-HMAC-SHA256 Credential=%s/%s, SignedHeaders=%s, Signature=%s',
-		NFO_SERMONS_R2_ACCESS_KEY,
+		trim( NFO_SERMONS_R2_ACCESS_KEY ),
 		$scope,
 		$signed,
 		hash_hmac( 'sha256', $to_sign, $k )
@@ -644,6 +671,10 @@ function nfo_sermons_r2_status_box() {
 	} else {
 		/* translators: %s: bucket name */
 		echo esc_html( sprintf( __( 'Set. Bucket: %s', 'nfo-sermons' ), NFO_SERMONS_R2_BUCKET ) );
+		$problem = nfo_sermons_r2_key_problem();
+		if ( '' !== $problem ) {
+			echo '<p style="color:#b32d2e">' . esc_html( $problem ) . '</p>';
+		}
 	}
 	echo '</td></tr>';
 
