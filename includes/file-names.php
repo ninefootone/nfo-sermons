@@ -1,7 +1,7 @@
 <?php
 /**
  * Tidy file names for sermon files, so a download lands in someone's
- * Downloads folder as e.g. 2025-12-14-northside-isaiah-9-1-7.mp3.
+ * Downloads folder as e.g. 2025-12-14-northside-evening-isaiah-9-1-7.mp3.
  *
  * A file is renamed once, the first time its sermon is saved as published
  * (or scheduled / private) with a date and title, and never again: after
@@ -30,7 +30,7 @@ function nfo_sermons_file_slots( $post_id ) {
 
 /**
  * The tidy name, without extension: date, church (only when the sermon has
- * exactly one), title, then the slot's suffix. '' if there's no date or title.
+ * exactly one), service, title, then the slot's suffix. '' if there's no date or title.
  */
 function nfo_sermons_tidy_file_name( $post_id, $suffix = '' ) {
 	$ymd   = (string) get_post_meta( $post_id, 'nfo_sermon_date', true );
@@ -44,6 +44,15 @@ function nfo_sermons_tidy_file_name( $post_id, $suffix = '' ) {
 		$churches = wp_get_post_terms( $post_id, 'nfo_church', array( 'fields' => 'slugs' ) );
 		if ( ! is_wp_error( $churches ) && 1 === count( $churches ) ) {
 			$parts[] = $churches[0];
+		}
+	}
+
+	// The service tells apart two talks on one day (2025-12-28-northside-evening-psalm-136).
+	// "Morning Service" → morning.
+	if ( taxonomy_exists( 'nfo_service' ) && '1' === nfo_sermons_setting( 'service_enabled' ) ) {
+		$services = wp_get_post_terms( $post_id, 'nfo_service', array( 'fields' => 'slugs' ) );
+		if ( ! is_wp_error( $services ) && $services ) {
+			$parts[] = preg_replace( '/-service$/', '', $services[0] );
 		}
 	}
 

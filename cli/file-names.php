@@ -49,6 +49,8 @@ class NFO_Sermons_File_Names_Command {
 		$skipped = 0;
 		$errors  = 0;
 		$old_r2  = array();
+		$planned = array();
+		$n       = 0;
 		foreach ( $ids as $post_id ) {
 			foreach ( nfo_sermons_file_slots( $post_id ) as $key => $suffix ) {
 				$attachment_id = (int) get_post_meta( $post_id, $key, true );
@@ -65,7 +67,15 @@ class NFO_Sermons_File_Names_Command {
 				$old = wp_basename( $file );
 				if ( $dry ) {
 					$ext = strtolower( pathinfo( $file, PATHINFO_EXTENSION ) );
-					WP_CLI::log( sprintf( '%s → %s%s', $old, $base, $ext ? '.' . $ext : '' ) );
+					$n   = 0;
+					// Names already taken in the folder (or earlier in this run) get -1, -2…
+					$want = $base . ( $ext ? '.' . $ext : '' );
+					$new  = $want === $old ? $old : wp_unique_filename( dirname( $file ), $want );
+					while ( isset( $planned[ dirname( $file ) . '/' . $new ] ) ) {
+						$new = preg_replace( '/(?:-(\d+))?(\.[a-z0-9]+)?$/', '-' . ( ++$n ) . '$2', $want, 1 );
+					}
+					$planned[ dirname( $file ) . '/' . $new ] = true;
+					WP_CLI::log( sprintf( '%s → %s', $old, $new ) );
 					continue;
 				}
 				$old_key = $sent ? (string) get_post_meta( $attachment_id, 'nfo_r2_key', true ) : '';
