@@ -6,7 +6,8 @@
  * Version:           0.15.1
  * Requires at least: 6.4
  * Requires PHP:      8.0
- * Author:            Ninefootone
+ * Author:            ninefootone
+ * Author URI:        https://ninefootone.co.uk
  * Text Domain:       nfo-sermons
  */
 
