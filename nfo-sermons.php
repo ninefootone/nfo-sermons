@@ -36,6 +36,26 @@ if ( file_exists( NFO_SERMONS_DIR . 'lib/plugin-update-checker/plugin-update-che
 	unset( $nfo_sermons_updates );
 }
 
+// Installed from GitHub's "Code → Download ZIP" (folder nfo-sermons-main or
+// similar)? Updates match on the folder name, so say so on the admin screens.
+if ( 'nfo-sermons' !== basename( __DIR__ ) ) {
+	add_action(
+		'admin_notices',
+		static function () {
+			if ( ! current_user_can( 'activate_plugins' ) ) {
+				return;
+			}
+			echo '<div class="notice notice-error"><p>' . esc_html(
+				sprintf(
+					/* translators: %s: current folder name */
+					__( 'NFO Sermons is installed in the folder "%s", so it will never update itself. Install nfo-sermons.zip from the latest GitHub release (under Assets), activate that copy, then remove this one. Sermons and settings are kept.', 'nfo-sermons' ),
+					basename( __DIR__ )
+				)
+			) . '</p></div>';
+		}
+	);
+}
+
 require_once NFO_SERMONS_DIR . 'includes/settings.php';
 require_once NFO_SERMONS_DIR . 'includes/post-type.php';
 require_once NFO_SERMONS_DIR . 'includes/taxonomies.php';
