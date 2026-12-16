@@ -3,7 +3,7 @@
  * Plugin Name:       NFO Sermons
  * Plugin URI:        https://github.com/ninefootone/nfo-sermons
  * Description:       Sermons, series, speakers and churches. Works without ACF or Elementor.
- * Version:           0.15.1
+ * Version:           0.15.2
  * Requires at least: 6.4
  * Requires PHP:      8.0
  * Author:            ninefootone
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'NFO_SERMONS_VERSION', '0.15.1' );
+define( 'NFO_SERMONS_VERSION', '0.15.2' );
 define( 'NFO_SERMONS_FILE', __FILE__ );
 define( 'NFO_SERMONS_DIR', plugin_dir_path( __FILE__ ) );
 
@@ -34,6 +34,26 @@ if ( file_exists( NFO_SERMONS_DIR . 'lib/plugin-update-checker/plugin-update-che
 		$nfo_sermons_updates->setAuthentication( NFO_GITHUB_TOKEN );
 	}
 	unset( $nfo_sermons_updates );
+}
+
+// Installed from GitHub's "Code → Download ZIP" (folder nfo-sermons-main or
+// similar)? Updates match on the folder name, so say so on the admin screens.
+if ( 'nfo-sermons' !== basename( __DIR__ ) ) {
+	add_action(
+		'admin_notices',
+		static function () {
+			if ( ! current_user_can( 'activate_plugins' ) ) {
+				return;
+			}
+			echo '<div class="notice notice-error"><p>' . esc_html(
+				sprintf(
+					/* translators: %s: current folder name */
+					__( 'NFO Sermons is installed in the folder "%s", so it will never update itself. Install nfo-sermons.zip from the latest GitHub release (under Assets), activate that copy, then remove this one. Sermons and settings are kept.', 'nfo-sermons' ),
+					basename( __DIR__ )
+				)
+			) . '</p></div>';
+		}
+	);
 }
 
 require_once NFO_SERMONS_DIR . 'includes/settings.php';
