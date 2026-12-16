@@ -530,6 +530,16 @@ class NFO_Sermons_Import_Command {
 		// audio length, latest_sermon_date.
 		nfo_sermons_save_post( $post_id, get_post( $post_id ) );
 
+		// The files were attached after WordPress's own save_post ran, so run
+		// the file steps the edit screen gets: tidy names, then the R2 queue.
+		$post = get_post( $post_id );
+		if ( function_exists( 'nfo_sermons_tidy_on_save' ) ) {
+			nfo_sermons_tidy_on_save( $post_id, $post );
+		}
+		if ( function_exists( 'nfo_sermons_r2_after_save' ) ) {
+			nfo_sermons_r2_after_save( $post_id, $post );
+		}
+
 		return $post_id;
 	}
 
