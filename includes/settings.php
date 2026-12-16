@@ -34,7 +34,7 @@ function nfo_sermons_setting_defaults() {
 		'series_order'       => 'ASC',  // Oldest first inside a series.
 		'same_day_order'     => 'ASC',  // Earliest first on the same day.
 		'featured_count'     => '1',    // Elementor query nfo_featured.
-		'featured_pages'     => 'all',  // Where a featured block shows: all | main_church | main.
+		'featured_pages'     => 'main', // Where a featured block shows: all | main_church | main.
 		// Default download labels.
 		'download_1_label'   => __( 'Sermon notes', 'nfo-sermons' ),
 		'download_2_label'   => __( 'Service sheet', 'nfo-sermons' ),
