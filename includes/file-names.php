@@ -25,6 +25,7 @@ function nfo_sermons_file_slots( $post_id ) {
 	for ( $i = 1; $i <= 4; $i++ ) {
 		$slots[ "nfo_sermon_download_{$i}_id" ] = function_exists( 'nfo_sermons_download_label' ) ? nfo_sermons_download_label( $post_id, $i ) : 'download-' . $i;
 	}
+	$slots['nfo_sermon_transcript_id'] = 'transcript';
 	return $slots;
 }
 

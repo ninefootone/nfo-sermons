@@ -30,6 +30,9 @@ class NFO_Sermons_Import_Command {
 	private $base_dir  = '';
 	private $warnings  = array();
 
+	/** Does the CSV have a transcript column? Without one, transcripts are left alone. */
+	private $has_transcript = false;
+
 	/**
 	 * Import sermons from a CSV file.
 	 *
@@ -43,7 +46,7 @@ class NFO_Sermons_Import_Command {
 	 * and topics it would create. Writes nothing.
 	 *
 	 * [--skip-media]
-	 * : Don't download audio, downloads or artwork (quick test runs).
+	 * : Don't download audio, downloads, artwork or transcripts (quick test runs).
 	 *
 	 * [--base-dir=<dir>]
 	 * : Folder that relative file paths in the CSV are relative to. Default: the CSV's folder.
@@ -257,6 +260,9 @@ class NFO_Sermons_Import_Command {
 			}
 		}
 
+		// "transcript_file" is accepted as another name for "transcript".
+		$this->has_transcript = (bool) array_intersect( array( 'transcript', 'transcript_file' ), $header );
+
 		$rows = array();
 		$line = 1;
 		while ( false !== ( $cells = fgetcsv( $fh, 0, ',', '"', '' ) ) ) {
@@ -269,6 +275,9 @@ class NFO_Sermons_Import_Command {
 				// Plain text only; decode entities once as a safety net (stops &amp;amp;).
 				$row[ $name ] = trim( html_entity_decode( (string) ( $cells[ $i ] ?? '' ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
 			}
+			if ( '' === ( $row['transcript'] ?? '' ) && isset( $row['transcript_file'] ) ) {
+				$row['transcript'] = $row['transcript_file'];
+			}
 			$rows[ $line ] = $row + $this->blank_row();
 		}
 		fclose( $fh );
@@ -276,7 +285,7 @@ class NFO_Sermons_Import_Command {
 	}
 
 	private function blank_row() {
-		$columns = array( 'source_id', 'old_url', 'status', 'date', 'time', 'title', 'description', 'churches', 'service', 'speakers', 'series', 'passage', 'passage_alt', 'books', 'topics', 'video_url', 'audio', 'audio_link', 'artwork', 'exclude_podcast' );
+		$columns = array( 'source_id', 'old_url', 'status', 'date', 'time', 'title', 'description', 'churches', 'service', 'speakers', 'series', 'passage', 'passage_alt', 'books', 'topics', 'video_url', 'audio', 'audio_link', 'artwork', 'exclude_podcast', 'transcript' );
 		for ( $i = 2; $i <= 4; $i++ ) {
 			$columns[] = "audio_$i";
 			$columns[] = "audio_{$i}_label";
@@ -507,6 +516,14 @@ class NFO_Sermons_Import_Command {
 			$fields[ "nfo_sermon_download_{$i}_id" ]    = $id;
 			$fields[ "nfo_sermon_download_{$i}_url" ]   = ( '' === $id && $this->is_url( $row[ "download_$i" ] ) ) ? $row[ "download_$i" ] : '';
 			$fields[ "nfo_sermon_download_{$i}_label" ] = $row[ "download_{$i}_label" ];
+		}
+
+		// Transcript: only when the CSV has the column, so re-running an older
+		// CSV doesn't wipe transcripts added by hand or made later.
+		if ( $this->has_transcript && ! $this->skip_media ) {
+			$id = $this->media( $post_id, $row, 'transcript', $row['transcript'] );
+			$fields['nfo_sermon_transcript_id']  = $id;
+			$fields['nfo_sermon_transcript_url'] = ( '' === $id && $this->is_url( $row['transcript'] ) ) ? $row['transcript'] : '';
 		}
 
 		foreach ( $fields as $key => $value ) {

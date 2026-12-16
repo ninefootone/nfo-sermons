@@ -53,6 +53,10 @@ function nfo_sermons_post_fields() {
 	}
 
 	$fields += array(
+		// Transcript: a .vtt (timed) or .txt file, or a URL (includes/transcripts.php).
+		'nfo_sermon_transcript_id'   => array( 'type' => 'id', 'label' => __( 'Transcript file', 'nfo-sermons' ) ),
+		'nfo_sermon_transcript_url'  => array( 'type' => 'url', 'label' => __( 'Transcript URL', 'nfo-sermons' ) ),
+
 		'nfo_sermon_exclude_podcast' => array( 'type' => 'bool', 'label' => __( 'Leave out of the podcast', 'nfo-sermons' ) ),
 
 		// Calculated on save (step 3).
