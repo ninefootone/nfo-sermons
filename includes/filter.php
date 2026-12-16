@@ -138,7 +138,18 @@ function nfo_sermons_filter_search_where( $where, WP_Query $query ) {
 		return $where;
 	}
 	global $wpdb;
-	$words = array_slice( array_filter( preg_split( '/\s+/', $search ) ), 0, 8 );
+	// At most 100 characters and 8 words of 2+ characters: each word costs four LIKE subqueries.
+	$search = function_exists( 'mb_substr' ) ? mb_substr( $search, 0, 100 ) : substr( $search, 0, 100 );
+	$words  = array_filter(
+		preg_split( '/\s+/', $search ),
+		static function ( $w ) {
+			return ( function_exists( 'mb_strlen' ) ? mb_strlen( $w ) : strlen( $w ) ) >= 2;
+		}
+	);
+	$words  = array_slice( array_values( $words ), 0, 8 );
+	if ( ! $words ) {
+		return $where;
+	}
 	$taxes = array_keys( nfo_sermons_taxonomy_definitions() );
 	$taxes = "'" . implode( "','", array_map( 'esc_sql', $taxes ) ) . "'";
 

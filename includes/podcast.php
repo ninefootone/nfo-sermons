@@ -486,7 +486,7 @@ function nfo_sermons_podcast_church_settings() {
 add_action(
 	'admin_init',
 	static function () {
-		if ( empty( $_POST['nfo_church_podcast_present'] ) || ( $_POST['option_page'] ?? '' ) !== 'nfo_sermons' ) {
+		if ( empty( $_POST['nfo_church_podcast_present'] ) || 'nfo_sermons' !== sanitize_key( wp_unslash( $_POST['option_page'] ?? '' ) ) ) {
 			return;
 		}
 		if ( ! current_user_can( 'manage_options' ) || ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'nfo_sermons-options' ) ) {

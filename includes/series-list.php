@@ -213,7 +213,7 @@ function nfo_sermons_elementor_template_id( $value ) {
 		return 0;
 	}
 	if ( ctype_digit( $value ) ) {
-		return 'elementor_library' === get_post_type( (int) $value ) ? (int) $value : 0;
+		return 'elementor_library' === get_post_type( (int) $value ) && 'publish' === get_post_status( (int) $value ) ? (int) $value : 0;
 	}
 	$found = get_posts(
 		array(

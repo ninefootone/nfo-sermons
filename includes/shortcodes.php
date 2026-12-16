@@ -73,7 +73,7 @@ function nfo_sermons_audio_shortcode( $atts ) {
 	);
 
 	$post_id = $atts['id'] ? (int) $atts['id'] : get_the_ID();
-	if ( ! $post_id || NFO_SERMON_POST_TYPE !== get_post_type( $post_id ) ) {
+	if ( ! $post_id || NFO_SERMON_POST_TYPE !== get_post_type( $post_id ) || ! nfo_sermons_can_show( $post_id ) ) {
 		return '';
 	}
 
@@ -203,7 +203,7 @@ function nfo_sermons_downloads_shortcode( $atts ) {
 	);
 
 	$post_id = $atts['id'] ? (int) $atts['id'] : get_the_ID();
-	if ( ! $post_id || NFO_SERMON_POST_TYPE !== get_post_type( $post_id ) ) {
+	if ( ! $post_id || NFO_SERMON_POST_TYPE !== get_post_type( $post_id ) || ! nfo_sermons_can_show( $post_id ) ) {
 		return '';
 	}
 
@@ -286,3 +286,14 @@ function nfo_sermons_series_books_shortcode( $atts ) {
 	return '' === $html ? '' : '<span class="nfo-series-books">' . $html . '</span>';
 }
 add_shortcode( 'nfo_series_books', 'nfo_sermons_series_books_shortcode' );
+
+/**
+ * May this sermon's files be shown here? Published: yes. A draft,
+ * scheduled or private sermon (e.g. named by id= on a public page): only
+ * to someone who can read it, so its audio isn't public early.
+ *
+ * @param int $post_id Sermon.
+ */
+function nfo_sermons_can_show( $post_id ) {
+	return 'publish' === get_post_status( $post_id ) || current_user_can( 'read_post', $post_id );
+}
