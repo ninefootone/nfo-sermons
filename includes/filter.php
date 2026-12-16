@@ -11,6 +11,10 @@
  * Parameter names avoid WordPress's own query vars (e.g. "series" or "s"
  * would turn the page into a series archive or a search page).
  *
+ * Each dropdown only offers choices that still have talks given the
+ * visitor's other choices (pick a series and the speaker list shrinks to
+ * that series' speakers, and so on for church, series, speaker and book).
+ *
  * Search covers the title, description, both passages and the names of the
  * sermon's speakers, series, topics, churches and Bible books. Every word
  * must match somewhere.
@@ -283,40 +287,76 @@ add_action( 'edited_term', 'nfo_sermons_filter_bump' );
 add_action( 'delete_term', 'nfo_sermons_filter_bump' );
 
 /**
- * Terms of $taxonomy used by published sermons in the current archive.
+ * Term IDs of $taxonomy used by published sermons in the current archive,
+ * narrowed by the visitor's other choices.
  *
- * @return WP_Term[]
+ * $others holds the active choices for the OTHER fields (parameter => slug,
+ * plus 'q' for the search). A field's own choice is never in it, so a
+ * dropdown always offers the alternatives to what is picked now.
+ *
+ * Unnarrowed lists are cached for a day (one per archive, a few in all).
+ * Narrowed lists are worked out per request and not stored: the number of
+ * combinations is open-ended and crawlers would fill the options table.
+ *
+ * @param array<string, string> $others
+ * @return int[]
  */
-function nfo_sermons_filter_options( $taxonomy, ?WP_Term $context_term ) {
-	$key   = 'nfo_filter_' . md5( $taxonomy . '|' . ( $context_term ? $context_term->term_id : 0 ) . '|' . get_option( 'nfo_sermons_filter_version', '' ) );
-	$cache = get_transient( $key );
-	if ( is_array( $cache ) ) {
-		$ids = $cache;
-	} else {
-		$args = array(
-			'post_type'              => NFO_SERMON_POST_TYPE,
-			'post_status'            => 'publish',
-			'posts_per_page'         => -1,
-			'fields'                 => 'ids',
-			'no_found_rows'          => true,
-			'update_post_meta_cache' => false,
-			'update_post_term_cache' => false,
-			'orderby'                => 'ID',
-			'nfo_featured_lookup'    => true, // Keep Elementor query hooks out.
-			'suppress_filters'       => false,
-		);
-		if ( $context_term ) {
-			$args['tax_query'] = array( array( 'taxonomy' => $context_term->taxonomy, 'terms' => (int) $context_term->term_id, 'include_children' => false ) );
+function nfo_sermons_filter_option_ids( $taxonomy, ?WP_Term $context_term, array $others = array() ) {
+	$key = 'nfo_filter_' . md5( $taxonomy . '|' . ( $context_term ? $context_term->term_id : 0 ) . '|' . get_option( 'nfo_sermons_filter_version', '' ) );
+	if ( ! $others ) {
+		$cache = get_transient( $key );
+		if ( is_array( $cache ) ) {
+			return $cache;
 		}
-		$posts = ( new WP_Query( $args ) )->posts;
-		$ids   = $posts ? wp_get_object_terms( $posts, $taxonomy, array( 'fields' => 'ids' ) ) : array();
-		$ids   = is_wp_error( $ids ) ? array() : array_values( array_unique( array_map( 'intval', $ids ) ) );
+	}
+
+	$args = array(
+		'post_type'              => NFO_SERMON_POST_TYPE,
+		'post_status'            => 'publish',
+		'posts_per_page'         => -1,
+		'fields'                 => 'ids',
+		'no_found_rows'          => true,
+		'update_post_meta_cache' => false,
+		'update_post_term_cache' => false,
+		'orderby'                => 'ID',
+		'nfo_featured_lookup'    => true, // Keep Elementor query hooks out.
+		'suppress_filters'       => false, // Lets the text search (posts_where) run.
+	);
+	$tax_query = array();
+	if ( $context_term ) {
+		$tax_query[] = array( 'taxonomy' => $context_term->taxonomy, 'terms' => (int) $context_term->term_id, 'include_children' => false );
+	}
+	foreach ( nfo_sermons_filter_params() as $param => $tax ) {
+		if ( isset( $others[ $param ] ) ) {
+			$tax_query[] = array( 'taxonomy' => $tax, 'field' => 'slug', 'terms' => $others[ $param ], 'include_children' => false );
+		}
+	}
+	if ( $tax_query ) {
+		$args['tax_query'] = $tax_query; // phpcs:ignore WordPress.DB.SlowDBQuery
+	}
+	if ( isset( $others[ NFO_SERMONS_FILTER_SEARCH ] ) ) {
+		$args['nfo_search'] = $others[ NFO_SERMONS_FILTER_SEARCH ];
+	}
+
+	$posts = ( new WP_Query( $args ) )->posts;
+	$ids   = $posts ? wp_get_object_terms( $posts, $taxonomy, array( 'fields' => 'ids' ) ) : array();
+	$ids   = is_wp_error( $ids ) ? array() : array_values( array_unique( array_map( 'intval', $ids ) ) );
+	if ( ! $others ) {
 		set_transient( $key, $ids, DAY_IN_SECONDS );
 	}
+	return $ids;
+}
+
+/**
+ * Terms for a dropdown, sorted (books in Bible order, the rest by name).
+ *
+ * @param int[] $ids
+ * @return WP_Term[]
+ */
+function nfo_sermons_filter_terms( $taxonomy, array $ids ) {
 	if ( ! $ids ) {
 		return array();
 	}
-
 	$args = array( 'taxonomy' => $taxonomy, 'include' => $ids, 'hide_empty' => false, 'orderby' => 'name' );
 	if ( 'nfo_book' === $taxonomy ) {
 		$args['meta_key'] = 'nfo_book_number'; // phpcs:ignore WordPress.DB.SlowDBQuery
@@ -324,6 +364,16 @@ function nfo_sermons_filter_options( $taxonomy, ?WP_Term $context_term ) {
 	}
 	$terms = get_terms( $args );
 	return is_wp_error( $terms ) ? array() : $terms;
+}
+
+/**
+ * Terms of $taxonomy used by published sermons in the current archive.
+ * Kept for anything calling it directly; the form uses the narrowed lists.
+ *
+ * @return WP_Term[]
+ */
+function nfo_sermons_filter_options( $taxonomy, ?WP_Term $context_term ) {
+	return nfo_sermons_filter_terms( $taxonomy, nfo_sermons_filter_option_ids( $taxonomy, $context_term ) );
 }
 
 /* ------------------------------------------------------------------------
@@ -453,9 +503,25 @@ function nfo_sermons_filter_shortcode( $atts ) {
 		if ( $context['term'] && $context['term']->taxonomy === $taxonomy ) {
 			continue;
 		}
-		$terms = nfo_sermons_filter_options( $taxonomy, $context['term'] );
-		if ( count( $terms ) < 2 && ! isset( $values[ $param ] ) ) {
+		// Whether the field shows at all depends on the whole archive, so
+		// fields don't come and go as the visitor picks things.
+		$all_ids = nfo_sermons_filter_option_ids( $taxonomy, $context['term'] );
+		if ( count( $all_ids ) < 2 && ! isset( $values[ $param ] ) ) {
 			continue; // Nothing to choose between.
+		}
+		// The options themselves only offer what still has talks, given the
+		// visitor's other choices (e.g. only this series' speakers).
+		$others = $values;
+		unset( $others[ $param ] );
+		$ids = $others ? nfo_sermons_filter_option_ids( $taxonomy, $context['term'], $others ) : $all_ids;
+		$terms = nfo_sermons_filter_terms( $taxonomy, $ids );
+		// Keep the current choice listed even if the others rule it out
+		// (e.g. after a search), so it shows as picked and can be cleared.
+		if ( isset( $values[ $param ] ) && ! in_array( $values[ $param ], wp_list_pluck( $terms, 'slug' ), true ) ) {
+			$current = get_term_by( 'slug', $values[ $param ], $taxonomy );
+			if ( $current instanceof WP_Term ) {
+				$terms[] = $current;
+			}
 		}
 
 		$id       = $prefix . $param;
