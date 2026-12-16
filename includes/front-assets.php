@@ -27,7 +27,7 @@ function nfo_sermons_enqueue_front() {
 	// Player icons in the accent colour: WordPress's icon image as a stencil.
 	// Its address comes from WordPress, so it is right on any install.
 	$svg  = esc_url( includes_url( 'js/mediaelement/mejs-controls.svg' ) );
-	$css  = ".nfo-sermon-audio .mejs-controls .mejs-button>button{background:var(--nfo-accent);-webkit-mask:url({$svg}) no-repeat;mask:url({$svg}) no-repeat}";
+	$css  = ".nfo-sermon-audio .mejs-controls .mejs-button>button{background:var(--nfo-accent,var(--e-global-color-primary,#406e8e));-webkit-mask:url({$svg}) no-repeat;mask:url({$svg}) no-repeat}";
 	foreach ( array( 'play' => '0 0', 'pause' => '-20px 0', 'replay' => '-160px 0', 'mute' => '-60px 0', 'unmute' => '-40px 0' ) as $state => $pos ) {
 		$css .= ".nfo-sermon-audio .mejs-controls .mejs-{$state}>button{-webkit-mask-position:{$pos};mask-position:{$pos}}";
 	}

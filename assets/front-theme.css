@@ -8,9 +8,9 @@
  *   :root { --nfo-accent: #406e8e; --nfo-border: #c5d3dd; --nfo-field-bg: #fff; }
  */
 :where(:root) {
-	--nfo-accent: var(--e-global-color-primary, #406e8e);
-	--nfo-border: rgba(0, 0, 0, .18);
-	--nfo-border: color-mix(in srgb, var(--nfo-accent) 30%, transparent);
+	/* --nfo-accent and --nfo-border are NOT set here: Elementor puts its
+	   global colours on <body> (.elementor-kit-N), so a value worked out on
+	   :root would never see them. Each rule falls back instead. */
 	--nfo-field-bg: #fff;
 	--nfo-radius: 8px;
 }
@@ -20,30 +20,30 @@
 :where(.nfo-filter-field) { display: flex; flex-direction: column; gap: 4px; flex: 1 1 180px; min-width: 0; }
 :where(.nfo-filter-search, .nfo-filter-actions) { flex-basis: 100%; }
 :where(.nfo-filter-actions) { display: flex; gap: 12px; align-items: center; }
-:where(.nfo-filter label) { font-size: .75em; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--nfo-accent); }
+:where(.nfo-filter label) { font-size: .75em; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--nfo-accent, var(--e-global-color-primary, #406e8e)); }
 :where(.nfo-filter select, .nfo-filter input[type=search]) {
 	box-sizing: border-box; width: 100%; max-width: 100%; height: 44px; margin: 0;
-	padding: 0 14px; border: 1px solid var(--nfo-border); border-radius: var(--nfo-radius);
-	background-color: var(--nfo-field-bg); color: var(--nfo-accent); font: inherit;
+	padding: 0 14px; border: 1px solid var(--nfo-border, color-mix(in srgb, var(--nfo-accent, var(--e-global-color-primary, #406e8e)) 30%, transparent)); border-radius: var(--nfo-radius);
+	background-color: var(--nfo-field-bg); color: var(--nfo-accent, var(--e-global-color-primary, #406e8e)); font: inherit;
 }
 :where(.nfo-filter select) {
 	appearance: none; -webkit-appearance: none; padding-right: 40px;
 	/* The arrow is two triangles in the accent colour. */
 	background-image:
-		linear-gradient(45deg, transparent 50%, var(--nfo-accent) 50%),
-		linear-gradient(135deg, var(--nfo-accent) 50%, transparent 50%);
+		linear-gradient(45deg, transparent 50%, var(--nfo-accent, var(--e-global-color-primary, #406e8e)) 50%),
+		linear-gradient(135deg, var(--nfo-accent, var(--e-global-color-primary, #406e8e)) 50%, transparent 50%);
 	background-position: calc(100% - 21px) 50%, calc(100% - 15px) 50%;
 	background-size: 6px 6px;
 	background-repeat: no-repeat;
 }
-:where(.nfo-filter select:focus, .nfo-filter input[type=search]:focus) { outline: 2px solid var(--nfo-accent); outline-offset: 1px; }
-:where(.nfo-filter-reset) { font-size: .8em; color: var(--nfo-accent); }
+:where(.nfo-filter select:focus, .nfo-filter input[type=search]:focus) { outline: 2px solid var(--nfo-accent, var(--e-global-color-primary, #406e8e)); outline-offset: 1px; }
+:where(.nfo-filter-reset) { font-size: .8em; color: var(--nfo-accent, var(--e-global-color-primary, #406e8e)); }
 
 /* ---- Downloads list ---- */
 :where(.nfo-downloads-list) { display: flex; flex-direction: column; gap: 6px; }
 :where(.nfo-downloads-inline) { row-gap: 6px; }
 :where(.nfo-download-sep) { opacity: .4; }
-:where(.nfo-download a) { color: var(--nfo-accent); font-weight: 600; text-decoration: none; }
+:where(.nfo-download a) { color: var(--nfo-accent, var(--e-global-color-primary, #406e8e)); font-weight: 600; text-decoration: none; }
 
 /* ---- Audio player (WordPress's own, from [nfo_sermon_audio]) ----
    These can't use :where(): WordPress's player styles are specific and
@@ -51,15 +51,15 @@
    rules need the same (e.g. .nfo-sermon-audio .mejs-controls .mejs-time-rail
    .mejs-time-current) or Customiser CSS, which loads later, at equal weight. */
 .nfo-sermon-audio .mejs-container {
-	background: var(--nfo-field-bg); border: 1px solid var(--nfo-border);
+	background: var(--nfo-field-bg); border: 1px solid var(--nfo-border, color-mix(in srgb, var(--nfo-accent, var(--e-global-color-primary, #406e8e)) 30%, transparent));
 	border-radius: var(--nfo-radius); overflow: hidden;
 }
 .nfo-sermon-audio .mejs-container .mejs-controls { background: transparent; }
 .nfo-sermon-audio .mejs-controls .mejs-currenttime,
-.nfo-sermon-audio .mejs-controls .mejs-duration { color: var(--nfo-accent); }
+.nfo-sermon-audio .mejs-controls .mejs-duration { color: var(--nfo-accent, var(--e-global-color-primary, #406e8e)); }
 .nfo-sermon-audio .mejs-controls .mejs-time-rail .mejs-time-total { background: rgba(0, 0, 0, .06); }
 .nfo-sermon-audio .mejs-controls .mejs-time-rail .mejs-time-loaded { background: rgba(0, 0, 0, .08); }
-.nfo-sermon-audio .mejs-controls .mejs-time-rail .mejs-time-current { background: var(--nfo-accent); }
+.nfo-sermon-audio .mejs-controls .mejs-time-rail .mejs-time-current { background: var(--nfo-accent, var(--e-global-color-primary, #406e8e)); }
 /* Volume and the hover time bubble: left out (devices have volume
    buttons; the bubble is empty until the audio has loaded). */
 .nfo-sermon-audio .mejs-controls .mejs-volume-button,
@@ -76,9 +76,9 @@
    subtitle and pill use the Secondary font. Change them here:
    :root { --nfo-soft: #b6dcef; --nfo-date: #8fae6b; --nfo-panel: #f2f7fb; } */
 :where(:root) {
-	--nfo-soft: var(--e-global-color-accent, color-mix(in srgb, var(--nfo-accent) 40%, #fff));
-	--nfo-date: var(--e-global-color-secondary, var(--nfo-accent));
-	--nfo-panel: color-mix(in srgb, var(--nfo-accent) 7%, #fff);
+	--nfo-soft: var(--e-global-color-accent, color-mix(in srgb, var(--nfo-accent, var(--e-global-color-primary, #406e8e)) 40%, #fff));
+	--nfo-date: var(--e-global-color-secondary, var(--nfo-accent, var(--e-global-color-primary, #406e8e)));
+	--nfo-panel: color-mix(in srgb, var(--nfo-accent, var(--e-global-color-primary, #406e8e)) 7%, #fff);
 	--nfo-font-alt: var(--e-global-typography-secondary-font-family, inherit);
 }
 :where(.nfo-archive) { padding-top: 48px; padding-bottom: 64px; }
@@ -89,7 +89,7 @@
 
 :where(.nfo-featured) { margin-bottom: 48px; padding: 28px; border-radius: 16px; background: var(--nfo-panel); }
 :where(.nfo-featured-heading) { margin: 0 0 28px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
-:where(.nfo-list > .nfo-card) { padding: 36px 0; border-bottom: 1px solid var(--nfo-border); }
+:where(.nfo-list > .nfo-card) { padding: 36px 0; border-bottom: 1px solid var(--nfo-border, color-mix(in srgb, var(--nfo-accent, var(--e-global-color-primary, #406e8e)) 30%, transparent)); }
 :where(.nfo-list > .nfo-card:first-child) { padding-top: 0; }
 @media (max-width: 600px) { :where(.nfo-featured) { padding: 20px; } }
 
@@ -129,7 +129,7 @@
    --nfo-current (this page). Centre it with:
    .nfo-series-pagination { justify-content: center; } */
 :where(.nfo-series-pagination) { --nfo-current: var(--e-global-color-secondary, #a9d3f0); font-weight: 700; font-size: 1.25em; }
-:where(.nfo-series-pagination .page-numbers) { color: var(--nfo-accent); text-decoration: none; }
+:where(.nfo-series-pagination .page-numbers) { color: var(--nfo-accent, var(--e-global-color-primary, #406e8e)); text-decoration: none; }
 :where(.nfo-series-pagination a.page-numbers:hover, .nfo-series-pagination a.page-numbers:focus) { color: var(--nfo-current); }
 :where(.nfo-series-pagination .page-numbers.current) { color: var(--nfo-current); }
 :where(.nfo-series-pagination .page-numbers.dots) { color: inherit; }
