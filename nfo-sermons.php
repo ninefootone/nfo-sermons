@@ -1,8 +1,9 @@
 <?php
 /**
  * Plugin Name:       NFO Sermons
+ * Plugin URI:        https://github.com/ninefootone/nfo-sermons
  * Description:       Sermons, series, speakers and churches. Works without ACF or Elementor.
- * Version:           0.14.9
+ * Version:           0.15.0
  * Requires at least: 6.4
  * Requires PHP:      8.0
  * Author:            Ninefootone
@@ -11,9 +12,28 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'NFO_SERMONS_VERSION', '0.14.9' );
+define( 'NFO_SERMONS_VERSION', '0.15.0' );
 define( 'NFO_SERMONS_FILE', __FILE__ );
 define( 'NFO_SERMONS_DIR', plugin_dir_path( __FILE__ ) );
+
+// Updates from GitHub releases (Plugin Update Checker v5.5, same vendored copy
+// as nfo-sermon-stats). The release zip's folder must be nfo-sermons/.
+// The repository is private, so each site needs NFO_GITHUB_TOKEN in
+// wp-config.php: a fine-grained token with read-only Contents access to
+// ninefootone/nfo-sermons only. Never put it in this repo.
+if ( file_exists( NFO_SERMONS_DIR . 'lib/plugin-update-checker/plugin-update-checker.php' ) ) {
+	require_once NFO_SERMONS_DIR . 'lib/plugin-update-checker/plugin-update-checker.php';
+	$nfo_sermons_updates = \YahnisElsts\PluginUpdateChecker\v5\PucFactory::buildUpdateChecker(
+		'https://github.com/ninefootone/nfo-sermons',
+		__FILE__,
+		'nfo-sermons'
+	);
+	$nfo_sermons_updates->getVcsApi()->enableReleaseAssets();
+	if ( defined( 'NFO_GITHUB_TOKEN' ) && NFO_GITHUB_TOKEN ) {
+		$nfo_sermons_updates->setAuthentication( NFO_GITHUB_TOKEN );
+	}
+	unset( $nfo_sermons_updates );
+}
 
 require_once NFO_SERMONS_DIR . 'includes/settings.php';
 require_once NFO_SERMONS_DIR . 'includes/post-type.php';

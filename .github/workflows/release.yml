@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Check the tag matches the plugin version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          header=$(grep -m1 -E '^ \* Version:' nfo-sermons.php | awk '{print $3}')
+          constant=$(grep -m1 "NFO_SERMONS_VERSION'" nfo-sermons.php | sed -E "s/.*'([0-9.]+)'.*/\1/")
+          echo "tag=$tag header=$header constant=$constant"
+          [ "$tag" = "$header" ] && [ "$tag" = "$constant" ] || { echo "Tag v$tag does not match the plugin version ($header / $constant)."; exit 1; }
+
+      - name: Static checks
+        run: php bin/check.php
+
+      - name: Create release zip
+        run: |
+          cd ..
+          # The zip's root folder must stay "nfo-sermons/": the update checker
+          # matches it to the installed plugin folder.
+          zip -r nfo-sermons.zip nfo-sermons/ \
+            --exclude "*.git*" \
+            --exclude "*/.github/*" \
+            --exclude "nfo-sermons/bin/*" \
+            --exclude "*/node_modules/*" \
+            --exclude "*/.DS_Store"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          files: ../nfo-sermons.zip
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
