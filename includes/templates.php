@@ -316,3 +316,17 @@ function nfo_sermons_series_line( $post_id, $page_term = null ) {
 	}
 	return '<p class="nfo-card-series"><span class="nfo-card-label">' . esc_html__( 'Series:', 'nfo-sermons' ) . '</span> ' . implode( ', ', $links ) . '</p>';
 }
+
+/**
+ * The main listing's title everywhere WordPress gives it (browser tab,
+ * Elementor's Archive Title, Yoast): Settings → Listing title, e.g.
+ * "Talks", instead of the post type's name.
+ */
+add_filter(
+	'post_type_archive_title',
+	static function ( $title, $post_type ) {
+		return NFO_SERMON_POST_TYPE === $post_type ? nfo_sermons_listing_title() : $title;
+	},
+	10,
+	2
+);
