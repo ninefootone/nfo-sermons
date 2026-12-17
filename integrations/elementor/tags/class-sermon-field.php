@@ -35,6 +35,7 @@ class NFO_Sermons_Tag_Sermon_Field extends Tag {
 			'passage_alt'    => __( 'Second passage', 'nfo-sermons' ),
 			'passages'       => __( 'Both passages', 'nfo-sermons' ),
 			'audio_duration' => __( 'Audio length', 'nfo-sermons' ),
+			'transcript'     => __( 'Transcript available (note)', 'nfo-sermons' ),
 		);
 		foreach ( nfo_sermons_el_slot_options() as $slot => $label ) {
 			if ( 'audio' !== $slot ) {
@@ -60,6 +61,16 @@ class NFO_Sermons_Tag_Sermon_Field extends Tag {
 				'default'     => 'l j F Y',
 				'description' => __( 'PHP date format. l j F Y = Sunday 6 December 2026; j M Y = 6 Dec 2026.', 'nfo-sermons' ),
 				'condition'   => array( 'field' => 'date' ),
+			)
+		);
+		$this->add_control(
+			'transcript_text',
+			array(
+				'label'       => __( 'Text', 'nfo-sermons' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => __( 'Transcript available', 'nfo-sermons' ),
+				'description' => __( 'Shown only when the sermon has a transcript, so it also works in display conditions (is not empty).', 'nfo-sermons' ),
+				'condition'   => array( 'field' => 'transcript' ),
 			)
 		);
 		$this->add_control(
@@ -96,6 +107,9 @@ class NFO_Sermons_Tag_Sermon_Field extends Tag {
 					(string) ( $this->get_settings( 'separator' ) ?? '; ' ),
 					array_filter( array( get_post_meta( $post_id, 'nfo_sermon_passage', true ), get_post_meta( $post_id, 'nfo_sermon_passage_alt', true ) ), 'strlen' )
 				);
+				break;
+			case 'transcript':
+				$value = nfo_sermons_has_transcript( $post_id ) ? ( (string) $this->get_settings( 'transcript_text' ) ?: __( 'Transcript available', 'nfo-sermons' ) ) : '';
 				break;
 			case 'audio_duration':
 				$value = nfo_sermons_el_duration( get_post_meta( $post_id, 'nfo_sermon_audio_duration', true ) );

@@ -130,6 +130,8 @@ add_action(
 	static function ( $widgets ) {
 		require_once __DIR__ . '/widgets/class-audio-player.php';
 		$widgets->register( new NFO_Sermons_Widget_Audio_Player() );
+		require_once __DIR__ . '/widgets/class-transcript.php';
+		$widgets->register( new NFO_Sermons_Widget_Transcript() );
 	}
 );
 

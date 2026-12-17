@@ -136,3 +136,7 @@
 
 /* [nfo_sermon_downloads heading="…"] */
 :where(.nfo-downloads-heading) { font-size: .75em; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; opacity: .6; }
+
+/* [nfo_sermon_transcript] and [nfo_transcript_note] */
+:where(.nfo-transcript-summary) { color: var(--nfo-accent, var(--e-global-color-primary, #406e8e)); font-weight: 600; }
+:where(.nfo-transcript-note) { font-size: .85em; opacity: .7; }

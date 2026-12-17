@@ -103,3 +103,7 @@ body.nfo-filtered .nfo-hide-when-filtered {
 .nfo-series-card-image img{display:block;width:100%;height:auto}
 .nfo-series-pagination{margin:32px 0 0;display:flex;column-gap:28px;row-gap:8px;flex-wrap:wrap;align-items:baseline;justify-content:flex-start}
 .nfo-downloads-heading{margin:0 0 6px}
+.nfo-transcript{margin:24px 0}
+.nfo-transcript-summary{cursor:pointer}
+.nfo-transcript-text{max-width:70ch}
+.nfo-transcript-details[open] .nfo-transcript-text{margin-top:12px}

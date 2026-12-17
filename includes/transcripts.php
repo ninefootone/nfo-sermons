@@ -223,3 +223,130 @@ function nfo_sermons_transcript_word_count( $post_id ) {
 	$text = nfo_sermons_transcript_text( $post_id );
 	return '' === $text ? 0 : count( preg_split( '/\s+/u', trim( $text ) ) );
 }
+
+/* ------------------------------------------------------------------------
+ * Display
+ * --------------------------------------------------------------------- */
+
+/**
+ * The transcript as HTML: a heading (optional), then paragraphs, folded in a
+ * <details> by default because a sermon transcript runs to thousands of
+ * words. '' if the sermon has no transcript text.
+ *
+ * @param array $args heading (string), collapsed (bool), summary (string),
+ *                    download (bool: link to the file), download_text (string).
+ */
+function nfo_sermons_transcript_html( $post_id, array $args = array() ) {
+	$text = nfo_sermons_transcript_text( $post_id );
+	if ( '' === $text ) {
+		return '';
+	}
+	$args = wp_parse_args(
+		$args,
+		array(
+			'heading'       => '',
+			'collapsed'     => true,
+			'summary'       => __( 'Read the transcript', 'nfo-sermons' ),
+			'download'      => false,
+			'download_text' => __( 'Download transcript', 'nfo-sermons' ),
+		)
+	);
+
+	$body = '';
+	foreach ( preg_split( "/\n{2,}/", $text ) as $para ) {
+		$body .= '<p>' . nl2br( esc_html( trim( $para ) ) ) . '</p>';
+	}
+	if ( $args['download'] ) {
+		$url = nfo_sermons_transcript_url( $post_id );
+		if ( '' !== $url ) {
+			$body .= '<p class="nfo-transcript-download"><a href="' . esc_url( $url ) . '" download>' . esc_html( $args['download_text'] ) . '</a></p>';
+		}
+	}
+
+	$html = '<div class="nfo-transcript">';
+	if ( '' !== (string) $args['heading'] ) {
+		$html .= '<h2 class="nfo-transcript-heading">' . esc_html( $args['heading'] ) . '</h2>';
+	}
+	if ( $args['collapsed'] ) {
+		$html .= '<details class="nfo-transcript-details"><summary class="nfo-transcript-summary">' . esc_html( $args['summary'] ) . '</summary><div class="nfo-transcript-text">' . $body . '</div></details>';
+	} else {
+		$html .= '<div class="nfo-transcript-text">' . $body . '</div>';
+	}
+	return $html . '</div>';
+}
+
+/**
+ * [nfo_sermon_transcript] – the current sermon's transcript (single page).
+ *
+ *   heading=""                        heading above it (default none)
+ *   collapsed="yes|no"                fold it behind "Read the transcript" (default yes)
+ *   summary="Read the transcript"     the fold's label
+ *   download="no|yes"                 add a link to the file
+ *   id=""                             sermon ID; default the current one
+ */
+function nfo_sermons_transcript_shortcode( $atts ) {
+	$atts    = shortcode_atts(
+		array(
+			'heading'   => '',
+			'collapsed' => 'yes',
+			'summary'   => __( 'Read the transcript', 'nfo-sermons' ),
+			'download'  => 'no',
+			'id'        => 0,
+		),
+		$atts,
+		'nfo_sermon_transcript'
+	);
+	$post_id = (int) $atts['id'] ?: get_the_ID();
+	if ( ! $post_id || NFO_SERMON_POST_TYPE !== get_post_type( $post_id ) ) {
+		return '';
+	}
+	if ( function_exists( 'nfo_sermons_enqueue_front' ) ) {
+		nfo_sermons_enqueue_front();
+	}
+	return nfo_sermons_transcript_html(
+		$post_id,
+		array(
+			'heading'   => (string) $atts['heading'],
+			'collapsed' => 'no' !== strtolower( (string) $atts['collapsed'] ),
+			'summary'   => (string) $atts['summary'],
+			'download'  => 'yes' === strtolower( (string) $atts['download'] ),
+		)
+	);
+}
+add_shortcode( 'nfo_sermon_transcript', 'nfo_sermons_transcript_shortcode' );
+
+/**
+ * [nfo_transcript_note] – a short note on a card when the sermon has a
+ * transcript; nothing when it hasn't.
+ *
+ *   text="Transcript available"
+ *   link="no|yes"   link to the sermon page
+ */
+function nfo_sermons_transcript_note_shortcode( $atts ) {
+	$atts    = shortcode_atts(
+		array(
+			'text' => __( 'Transcript available', 'nfo-sermons' ),
+			'link' => 'no',
+		),
+		$atts,
+		'nfo_transcript_note'
+	);
+	$post_id = get_the_ID();
+	if ( ! $post_id || NFO_SERMON_POST_TYPE !== get_post_type( $post_id ) || ! nfo_sermons_has_transcript( $post_id ) ) {
+		return '';
+	}
+	$text = esc_html( $atts['text'] );
+	if ( 'yes' === strtolower( (string) $atts['link'] ) ) {
+		$text = '<a href="' . esc_url( get_permalink( $post_id ) ) . '">' . $text . '</a>';
+	}
+	return '<span class="nfo-transcript-note">' . $text . '</span>';
+}
+add_shortcode( 'nfo_transcript_note', 'nfo_sermons_transcript_note_shortcode' );
+
+/**
+ * Has the sermon a transcript? Checks the IDs only, so it is cheap on archive cards.
+ */
+function nfo_sermons_has_transcript( $post_id ) {
+	return (int) get_post_meta( $post_id, 'nfo_sermon_transcript_id', true ) > 0
+		|| '' !== (string) get_post_meta( $post_id, 'nfo_sermon_transcript_url', true );
+}
