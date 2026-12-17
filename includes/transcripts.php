@@ -249,6 +249,7 @@ function nfo_sermons_transcript_html( $post_id, array $args = array() ) {
 			'summary'       => __( 'Read the transcript', 'nfo-sermons' ),
 			'download'      => false,
 			'download_text' => __( 'Download transcript', 'nfo-sermons' ),
+			'arrow'         => true,
 		)
 	);
 
@@ -263,7 +264,7 @@ function nfo_sermons_transcript_html( $post_id, array $args = array() ) {
 		}
 	}
 
-	$html = '<div class="nfo-transcript">';
+	$html = '<div class="nfo-transcript' . ( $args['arrow'] ? '' : ' nfo-transcript-no-arrow' ) . '">';
 	if ( '' !== (string) $args['heading'] ) {
 		$html .= '<h2 class="nfo-transcript-heading">' . esc_html( $args['heading'] ) . '</h2>';
 	}
@@ -282,6 +283,8 @@ function nfo_sermons_transcript_html( $post_id, array $args = array() ) {
  *   collapsed="yes|no"                fold it behind "Read the transcript" (default yes)
  *   summary="Read the transcript"     the fold's label
  *   download="no|yes"                 add a link to the file
+ *   arrow="yes|no"                    the fold's arrow (size/colour: CSS vars
+ *                                     --nfo-arrow-size, --nfo-arrow-colour, --nfo-arrow-order 1 = after)
  *   id=""                             sermon ID; default the current one
  */
 function nfo_sermons_transcript_shortcode( $atts ) {
@@ -291,6 +294,7 @@ function nfo_sermons_transcript_shortcode( $atts ) {
 			'collapsed' => 'yes',
 			'summary'   => __( 'Read the transcript', 'nfo-sermons' ),
 			'download'  => 'no',
+			'arrow'     => 'yes',
 			'id'        => 0,
 		),
 		$atts,
@@ -310,6 +314,7 @@ function nfo_sermons_transcript_shortcode( $atts ) {
 			'collapsed' => 'no' !== strtolower( (string) $atts['collapsed'] ),
 			'summary'   => (string) $atts['summary'],
 			'download'  => 'yes' === strtolower( (string) $atts['download'] ),
+			'arrow'     => 'no' !== strtolower( (string) $atts['arrow'] ),
 		)
 	);
 }

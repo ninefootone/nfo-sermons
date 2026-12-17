@@ -73,6 +73,53 @@ class NFO_Sermons_Widget_Transcript extends Widget_Base {
 		$this->add_control( 'heading_colour', array( 'label' => __( 'Colour', 'nfo-sermons' ), 'type' => Controls_Manager::COLOR, 'selectors' => array( '{{WRAPPER}} .nfo-transcript-heading, {{WRAPPER}} .nfo-transcript-summary' => 'color: {{VALUE}};' ) ) );
 		$this->add_group_control( Group_Control_Typography::get_type(), array( 'name' => 'heading_typography', 'selector' => '{{WRAPPER}} .nfo-transcript-heading, {{WRAPPER}} .nfo-transcript-summary' ) );
 		$this->end_controls_section();
+
+		$this->start_controls_section( 'style_arrow', array( 'label' => __( 'Arrow', 'nfo-sermons' ), 'tab' => Controls_Manager::TAB_STYLE, 'condition' => array( 'collapsed' => 'yes' ) ) );
+		$this->add_control(
+			'hide_arrow',
+			array(
+				'label'        => __( 'Hide arrow', 'nfo-sermons' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'return_value' => 'yes',
+				'default'      => '',
+				'selectors'    => array( '{{WRAPPER}} .nfo-transcript-summary::before' => 'display: none;' ),
+			)
+		);
+		$this->add_control(
+			'arrow_position',
+			array(
+				'label'     => __( 'Position', 'nfo-sermons' ),
+				'type'      => Controls_Manager::CHOOSE,
+				'options'   => array(
+					'0' => array( 'title' => __( 'Before', 'nfo-sermons' ), 'icon' => 'eicon-h-align-left' ),
+					'1' => array( 'title' => __( 'After', 'nfo-sermons' ), 'icon' => 'eicon-h-align-right' ),
+				),
+				'default'   => '0',
+				'selectors' => array( '{{WRAPPER}} .nfo-transcript-summary' => '--nfo-arrow-order: {{VALUE}};' ),
+				'condition' => array( 'hide_arrow!' => 'yes' ),
+			)
+		);
+		$this->add_control(
+			'arrow_size',
+			array(
+				'label'      => __( 'Size', 'nfo-sermons' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => array( 'px', 'em' ),
+				'range'      => array( 'px' => array( 'min' => 4, 'max' => 40 ), 'em' => array( 'min' => 0.2, 'max' => 3, 'step' => 0.05 ) ),
+				'selectors'  => array( '{{WRAPPER}} .nfo-transcript-summary' => '--nfo-arrow-size: {{SIZE}}{{UNIT}};' ),
+				'condition'  => array( 'arrow' => 'yes' ),
+			)
+		);
+		$this->add_control(
+			'arrow_colour',
+			array(
+				'label'     => __( 'Colour', 'nfo-sermons' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .nfo-transcript-summary' => '--nfo-arrow-colour: {{VALUE}};' ),
+				'condition' => array( 'hide_arrow!' => 'yes' ),
+			)
+		);
+		$this->end_controls_section();
 	}
 
 	protected function render() {
