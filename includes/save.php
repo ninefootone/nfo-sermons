@@ -84,6 +84,9 @@ function nfo_sermons_save_post( $post_id, $post ) {
 
 	// 7. latest_sermon_date on this sermon's terms.
 	nfo_sermons_refresh_post_terms( $post_id );
+
+	// 8. Plain text of the transcript file (only when the file is new or changed).
+	nfo_sermons_sync_transcript_text( $post_id );
 }
 // Generic save_post, not save_post_nfo_sermon: the typed hook fires before
 // save_post, so it would run before ACF has saved the fields.

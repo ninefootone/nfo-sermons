@@ -5,7 +5,7 @@
  *
  *   Churches (if multi-church) · Date · Time · Service · Speakers ·
  *   Passages · Bible books · Description · Audio · Video · Downloads ·
- *   Series · Topics · Sermon artwork
+ *   Transcript · Series · Topics · Sermon artwork
  *
  * Fields save to the plugin's own meta keys (fields.php) at save_post
  * priority 5, before the main save logic (save.php, priority 20) works out
@@ -288,6 +288,22 @@ function nfo_sermons_edit_form( $post ) {
 				true,
 				__( 'Add another download', 'nfo-sermons' )
 			);
+		}
+	);
+
+	// 10b. Transcript (.vtt or .txt).
+	nfo_sermons_form_row(
+		__( 'Transcript', 'nfo-sermons' ),
+		static function () use ( $post ) {
+			nfo_sermons_file_or_url( $post, 'nfo_sermon_transcript_id', 'nfo_sermon_transcript_url', 'text' );
+			$words = nfo_sermons_transcript_word_count( $post->ID );
+			if ( $words ) {
+				/* translators: %s: number of words */
+				$note = sprintf( _n( 'Optional. A .vtt file (timed) or .txt. Text found: %s word.', 'Optional. A .vtt file (timed) or .txt. Text found: %s words.', $words, 'nfo-sermons' ), number_format_i18n( $words ) );
+			} else {
+				$note = __( 'Optional. A .vtt file (timed) or .txt.', 'nfo-sermons' );
+			}
+			echo '<p class="description">' . esc_html( $note ) . '</p>';
 		}
 	);
 
