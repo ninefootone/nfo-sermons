@@ -36,6 +36,8 @@ class NFO_Sermons_Tag_Term_Field extends Tag {
 				'type'    => Controls_Manager::SELECT,
 				'options' => array(
 					'name'        => __( 'Name', 'nfo-sermons' ),
+					'page_title'  => __( 'Page title (listing title on the main page)', 'nfo-sermons' ),
+					'page_type'   => __( 'Page type (Speaker, Series, Bible Book…)', 'nfo-sermons' ),
 					'description' => __( 'Description / bio', 'nfo-sermons' ),
 					'latest'      => __( 'Latest sermon date', 'nfo-sermons' ),
 					'count'       => __( 'Number of sermons', 'nfo-sermons' ),
@@ -85,6 +87,20 @@ class NFO_Sermons_Tag_Term_Field extends Tag {
 		// ?nfo_debug=1, admins only: what the tag sees, as an HTML comment.
 		if ( isset( $_GET['nfo_debug'] ) && current_user_can( 'manage_options' ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			printf( '<!-- nfo-term-field: field=%s stored=%s term=%s queried=%s -->', esc_html( $field ), esc_html( var_export( $this->get_settings( 'field' ), true ) ), esc_html( $term ? $term->taxonomy . ':' . $term->slug : 'none' ), esc_html( is_object( get_queried_object() ) ? get_class( get_queried_object() ) : 'none' ) );
+		}
+		// Page title / page type: about the page itself, so they work on the
+		// main listing too (no term there). Elementor's Archive Title says
+		// "Archives" there; these don't.
+		if ( 'page_title' === $field || 'page_type' === $field ) {
+			$page = nfo_sermons_filter_context()['term'];
+			if ( 'page_title' === $field ) {
+				$value = $page ? $page->name : nfo_sermons_listing_title();
+			} else {
+				$defs  = nfo_sermons_taxonomy_definitions();
+				$value = $page ? ( $defs[ $page->taxonomy ][1] ?? '' ) : '';
+			}
+			echo nfo_sermons_el_text( $value ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in helper.
+			return;
 		}
 		if ( ! $term ) {
 			return;

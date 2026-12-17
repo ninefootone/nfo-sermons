@@ -276,6 +276,8 @@ function nfo_sermons_podcast_item( $post_id ) {
 			'bytes'       => (int) get_post_meta( $post_id, 'nfo_sermon_audio_bytes', true ),
 			'type'        => nfo_sermons_podcast_mime( $url ),
 			'duration'    => (int) get_post_meta( $post_id, 'nfo_sermon_audio_duration', true ),
+			'transcript'  => nfo_sermons_transcript_url( $post_id ),
+			'transcript_type' => nfo_sermons_transcript_type( $post_id ),
 		),
 		$post
 	);
@@ -301,7 +303,7 @@ function nfo_sermons_podcast_build( $church = null ) {
 	$x   = 'nfo_sermons_podcast_xml_text';
 	$u   = 'nfo_sermons_podcast_xml_url';
 	$out = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
-	$out .= '<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom">' . "\n<channel>\n";
+	$out .= '<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:podcast="https://podcastindex.org/namespace/1.0">' . "\n<channel>\n";
 	$out .= '<title>' . $x( $c['title'] ) . "</title>\n";
 	$out .= '<link>' . $u( $c['link'] ) . "</link>\n";
 	$out .= '<atom:link href="' . $u( nfo_sermons_podcast_url( $church ) ) . '" rel="self" type="application/rss+xml"/>' . "\n";
@@ -340,6 +342,10 @@ function nfo_sermons_podcast_build( $church = null ) {
 		}
 		if ( $i['duration'] > 0 ) {
 			$out .= '<itunes:duration>' . (int) $i['duration'] . "</itunes:duration>\n";
+		}
+		if ( ! empty( $i['transcript'] ) ) {
+			// Apple Podcasts and Podcasting 2.0 apps read this; a VTT is marked as captions.
+			$out .= '<podcast:transcript url="' . $u( $i['transcript'] ) . '" type="' . $x( $i['transcript_type'] ) . '" language="' . $x( $c['language'] ) . '"' . ( 'text/vtt' === $i['transcript_type'] ? ' rel="captions"' : '' ) . "/>\n";
 		}
 		$out .= "<itunes:episodeType>full</itunes:episodeType>\n<itunes:explicit>false</itunes:explicit>\n";
 		$out .= "</item>\n";

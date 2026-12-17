@@ -15,6 +15,7 @@
  *     div.nfo-sermon-audio     (the player)
  *     ul.nfo-downloads         (every file it has)
  *     div.nfo-single-description
+ *     div.nfo-transcript       (when it has one: folded, "Read the transcript")
  *     p.nfo-single-topics
  *     p.nfo-single-back > a    (back to the listing)
  */
@@ -69,6 +70,8 @@ while ( have_posts() ) :
 			<?php if ( has_excerpt() ) : ?>
 				<div class="nfo-single-description"><?php echo wp_kses_post( wpautop( get_the_excerpt() ) ); ?></div>
 			<?php endif; ?>
+
+			<?php echo do_shortcode( '[nfo_sermon_transcript]' ); ?>
 
 			<?php if ( $nfo_topics ) : ?>
 				<p class="nfo-single-topics"><span class="nfo-card-label"><?php esc_html_e( 'Topics:', 'nfo-sermons' ); ?></span> <?php echo implode( ', ', $nfo_topics ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside. ?></p>
