@@ -245,7 +245,7 @@ class NFO_Sermons_Import_Command {
 	/**
 	 * @return array<int, array<string,string>> Keyed by CSV line number.
 	 */
-	private function read_csv( $file ) {
+	private function read_csv( $file, array $required = array( 'source_id', 'date', 'title' ) ) {
 		$fh     = fopen( $file, 'r' );
 		$header = fgetcsv( $fh, 0, ',', '"', '' );
 		if ( ! $header ) {
@@ -254,9 +254,9 @@ class NFO_Sermons_Import_Command {
 		$header[0] = preg_replace( '/^\xEF\xBB\xBF/', '', $header[0] ); // Excel's BOM.
 		$header    = array_map( 'trim', $header );
 
-		foreach ( array( 'source_id', 'date', 'title' ) as $required ) {
-			if ( ! in_array( $required, $header, true ) ) {
-				WP_CLI::error( "The CSV has no \"$required\" column." );
+		foreach ( $required as $column ) {
+			if ( ! in_array( $column, $header, true ) ) {
+				WP_CLI::error( "The CSV has no \"$column\" column." );
 			}
 		}
 
@@ -443,6 +443,137 @@ class NFO_Sermons_Import_Command {
 	/* --------------------------------------------------------------------
 	 * Writing
 	 * ----------------------------------------------------------------- */
+
+	/**
+	 * Add transcripts to sermons already imported, and change nothing else.
+	 *
+	 * Reads the source_id and transcript (or transcript_file) columns of an
+	 * import CSV and matches each row to the sermon imported from it. Every
+	 * other column is ignored, so edits made since the import are kept.
+	 * Sermons that already have a transcript are skipped unless --force.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <file>
+	 * : Path to the CSV.
+	 *
+	 * [--dry-run]
+	 * : Show what would be added. Writes nothing.
+	 *
+	 * [--force]
+	 * : Replace transcripts that sermons already have.
+	 *
+	 * [--base-dir=<dir>]
+	 * : Folder that relative file paths in the CSV are relative to. Default: the CSV's folder.
+	 *
+	 * [--offset=<n>]
+	 * : Skip the first n rows.
+	 *
+	 * [--limit=<n>]
+	 * : Look at most n rows.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp nfo-sermons transcripts sermons.csv --dry-run
+	 *     wp nfo-sermons transcripts sermons.csv --limit=5
+	 *     nohup wp nfo-sermons transcripts sermons.csv > transcripts.log 2>&1 &
+	 *
+	 * @when after_wp_load
+	 */
+	public function transcripts( $args, $assoc ) {
+		$file = $args[0];
+		if ( ! is_readable( $file ) ) {
+			WP_CLI::error( "Can't read $file" );
+		}
+		$dry_run        = (bool) \WP_CLI\Utils\get_flag_value( $assoc, 'dry-run', false );
+		$force          = (bool) \WP_CLI\Utils\get_flag_value( $assoc, 'force', false );
+		$this->base_dir = rtrim( $assoc['base-dir'] ?? dirname( realpath( $file ) ), '/' );
+		$offset         = max( 0, (int) ( $assoc['offset'] ?? 0 ) );
+		$limit          = isset( $assoc['limit'] ) ? max( 0, (int) $assoc['limit'] ) : PHP_INT_MAX;
+
+		$rows = $this->read_csv( $file, array( 'source_id' ) );
+		if ( ! $this->has_transcript ) {
+			WP_CLI::error( 'The CSV has no "transcript" or "transcript_file" column.' );
+		}
+		$rows = array_slice( $rows, $offset, $limit, true );
+
+		if ( ! $dry_run ) {
+			require_once ABSPATH . 'wp-admin/includes/media.php';
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+			require_once ABSPATH . 'wp-admin/includes/image.php';
+		}
+
+		$counts   = array( 'added' => 0, 'has_one' => 0, 'no_file' => 0, 'no_sermon' => 0, 'failed' => 0 );
+		$progress = \WP_CLI\Utils\make_progress_bar( $dry_run ? 'Checking' : 'Adding transcripts', count( $rows ) );
+		$n        = 0;
+
+		foreach ( $rows as $line => $row ) {
+			$progress->tick();
+			if ( '' === $row['transcript'] ) {
+				$counts['no_file']++;
+				continue;
+			}
+			$post_id = '' !== $row['source_id'] ? $this->find_sermon( $row['source_id'] ) : 0;
+			if ( ! $post_id ) {
+				$counts['no_sermon']++;
+				$this->warnings[] = "Line $line ({$row['source_id']}): no sermon was imported from this row.";
+				continue;
+			}
+			$has_one = nfo_sermons_transcript_id( $post_id ) || '' !== (string) get_post_meta( $post_id, 'nfo_sermon_transcript_url', true );
+			if ( $has_one && ! $force ) {
+				$counts['has_one']++;
+				continue;
+			}
+			if ( $dry_run ) {
+				$counts['added']++;
+				continue;
+			}
+
+			// The attachment title comes from the row's title; the sermon's own title if the CSV has none.
+			$row['title'] = (string) get_the_title( $post_id );
+			$id           = $this->media( $post_id, $row, 'transcript', $row['transcript'] );
+			$url          = ( '' === $id && $this->is_url( $row['transcript'] ) ) ? $row['transcript'] : '';
+			if ( '' === $id && '' === $url ) {
+				$counts['failed']++; // media() has added a warning.
+				continue;
+			}
+			nfo_sermons_update_field( $post_id, 'nfo_sermon_transcript_id', $id );
+			nfo_sermons_update_field( $post_id, 'nfo_sermon_transcript_url', $url );
+
+			// Tidy only the transcript's own file name, as a save would.
+			$status = get_post_status( $post_id );
+			if ( '' !== $id && '1' === nfo_sermons_setting( 'tidy_file_names' ) && in_array( $status, array( 'publish', 'future', 'private' ), true ) ) {
+				$renamed = nfo_sermons_rename_attachment( (int) $id, nfo_sermons_tidy_file_name( $post_id, 'transcript' ) );
+				if ( is_wp_error( $renamed ) ) {
+					$this->warnings[] = "{$row['source_id']}: " . $renamed->get_error_message();
+				}
+			}
+			if ( 'unreadable' === nfo_sermons_sync_transcript_text( $post_id, true ) ) {
+				$this->warnings[] = "{$row['source_id']}: the transcript file was added but its text couldn't be read.";
+			}
+			$counts['added']++;
+
+			if ( 0 === ++$n % 20 ) {
+				wp_cache_flush_runtime();
+			}
+		}
+		$progress->finish();
+
+		foreach ( $this->warnings as $w ) {
+			WP_CLI::warning( $w );
+		}
+		WP_CLI::success(
+			sprintf(
+				'%s %d. Already had one (skipped): %d. No transcript in the row: %d. No matching sermon: %d. Failed: %d.',
+				$dry_run ? 'Would add' : 'Added',
+				$counts['added'],
+				$counts['has_one'],
+				$counts['no_file'],
+				$counts['no_sermon'],
+				$counts['failed']
+			)
+		);
+	}
 
 	private function find_sermon( $source_id ) {
 		$found = get_posts(
