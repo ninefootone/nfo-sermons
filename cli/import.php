@@ -709,7 +709,9 @@ class NFO_Sermons_Import_Command {
 		$waits = array( 5, 20 );
 		for ( $try = 0; ; $try++ ) {
 			$tmp = download_url( $source, 600 );
-			if ( ! is_wp_error( $tmp ) || $try >= count( $waits ) || in_array( $tmp->get_error_code(), array( 'http_404', 'http_410' ), true ) ) {
+			// download_url() uses the code http_404 for EVERY non-200 answer; the real status is in the data.
+			$status = is_wp_error( $tmp ) ? (int) ( $tmp->get_error_data()['code'] ?? 0 ) : 0;
+			if ( ! is_wp_error( $tmp ) || $try >= count( $waits ) || in_array( $status, array( 404, 410 ), true ) ) {
 				break;
 			}
 			sleep( $waits[ $try ] );
@@ -722,16 +724,13 @@ class NFO_Sermons_Import_Command {
 
 	/** Error code, message and HTTP status, so a blank HTTP/2 reason still says something. */
 	private function describe_error( WP_Error $error ) {
-		$text = $error->get_error_code();
-		$msg  = trim( $error->get_error_message() );
-		if ( '' !== $msg ) {
-			$text .= ': ' . $msg;
-		}
 		$data = $error->get_error_data();
+		$msg  = trim( $error->get_error_message() );
 		if ( is_array( $data ) && isset( $data['code'] ) ) {
-			$text .= ' (HTTP ' . $data['code'] . ')';
+			// e.g. "HTTP 521", not download_url()'s misleading "http_404".
+			return 'HTTP ' . $data['code'] . ( '' !== $msg ? ' ' . $msg : '' );
 		}
-		return $text;
+		return $error->get_error_code() . ( '' !== $msg ? ': ' . $msg : '' );
 	}
 
 	/**
