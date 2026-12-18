@@ -1,6 +1,6 @@
 <?php
 /**
- * wp nfo-sermons r2-offload [--dry-run] [--limit=<n>] [--sermon=<id>] [--retry-failed]
+ * wp nfo-sermons r2-offload [--dry-run] [--limit=<n>] [--sermon=<id>] [--retry-failed] [--remove-local]
  *
  * Sends existing sermon files to R2 now, one after another, with the same
  * copy-and-check as the background job. Needs the wp-config keys and the
@@ -29,16 +29,24 @@ class NFO_Sermons_R2_Command {
 	 * [--retry-failed]
 	 * : Include files that failed in the background job.
 	 *
+	 * [--remove-local]
+	 * : Delete each server copy as soon as its R2 copy is checked, then also
+	 * clear any other file already on R2 that still has a server copy. For
+	 * imports bigger than the hosting quota: import a batch, run this, repeat.
+	 * Needs "Send files to R2" ticked, so links never point at a deleted file.
+	 *
 	 * ## EXAMPLES
 	 *
 	 *     wp nfo-sermons r2-offload --dry-run
 	 *     wp nfo-sermons r2-offload --limit=5
 	 *     wp nfo-sermons r2-offload
+	 *     wp nfo-sermons r2-offload --remove-local
 	 */
 	public function __invoke( $args, $assoc ) {
 		$dry   = ! empty( $assoc['dry-run'] );
 		$limit = isset( $assoc['limit'] ) ? max( 0, (int) $assoc['limit'] ) : 0;
 		$retry = ! empty( $assoc['retry-failed'] );
+		$purge = ! empty( $assoc['remove-local'] );
 
 		$missing = nfo_sermons_r2_missing_constants();
 		if ( $missing ) {
@@ -46,6 +54,9 @@ class NFO_Sermons_R2_Command {
 		}
 		if ( '' === nfo_sermons_r2_base() ) {
 			WP_CLI::error( 'Set the files address first (Talks → Settings → Files).' );
+		}
+		if ( $purge && '1' !== nfo_sermons_setting( 'r2_enabled' ) ) {
+			WP_CLI::error( '--remove-local needs "Send files to R2" ticked (Talks → Settings → Files), or links would point at deleted files.' );
 		}
 		if ( '1' !== nfo_sermons_setting( 'r2_enabled' ) ) {
 			WP_CLI::warning( '"Send files to R2" is off: files will be copied and checked, and their links switch when you tick it.' );
@@ -94,6 +105,10 @@ class NFO_Sermons_R2_Command {
 			if ( true === $result ) {
 				$sent++;
 				$bytes += $size;
+				if ( $purge ) {
+					$removed = nfo_sermons_r2_remove_local( $attachment_id );
+					$line   .= true === $removed ? ' (server copy removed)' : ' (server copy KEPT: ' . $removed->get_error_message() . ')';
+				}
 				WP_CLI::log( $line . ' OK' );
 			} else {
 				$fails++;
@@ -110,6 +125,26 @@ class NFO_Sermons_R2_Command {
 			return;
 		}
 		$message = sprintf( 'Sent %d file(s), %s. Failed: %d.', $sent, size_format( $bytes, 1 ), $fails );
+		if ( $purge ) {
+			// Files the background job sent meanwhile (e.g. during an import).
+			$cleared = 0;
+			$kept    = 0;
+			foreach ( nfo_sermons_r2_done_with_local( -1 ) as $attachment_id ) {
+				$file = get_attached_file( $attachment_id );
+				if ( ! $file || ! file_exists( $file ) ) {
+					update_post_meta( $attachment_id, 'nfo_r2_local_removed', '1' );
+					continue;
+				}
+				$removed = nfo_sermons_r2_remove_local( $attachment_id );
+				if ( true === $removed ) {
+					$cleared++;
+				} else {
+					$kept++;
+					WP_CLI::warning( sprintf( 'Server copy kept for attachment %d: %s', $attachment_id, $removed->get_error_message() ) );
+				}
+			}
+			$message .= sprintf( ' Other server copies removed: %d. Kept (R2 check failed): %d.', $cleared, $kept );
+		}
 		$fails ? WP_CLI::warning( $message ) : WP_CLI::success( $message );
 	}
 }

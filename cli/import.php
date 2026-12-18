@@ -27,6 +27,7 @@ class NFO_Sermons_Import_Command {
 
 	private $dry_run   = false;
 	private $skip_media = false;
+	private $pause      = 0;
 	private $base_dir  = '';
 	private $warnings  = array();
 
@@ -60,6 +61,10 @@ class NFO_Sermons_Import_Command {
 	 * [--redirects=<file>]
 	 * : Where to write the old URL → new URL list. Default: next to the CSV, ending -redirects.csv.
 	 *
+	 * [--pause=<seconds>]
+	 * : Wait this long after each download, to go easy on the old site. Default 0.
+	 * A failed download (other than 404) is tried twice more, after 5 s then 20 s.
+	 *
 	 * ## EXAMPLES
 	 *
 	 *     wp nfo-sermons import sermons.csv --dry-run
@@ -76,6 +81,7 @@ class NFO_Sermons_Import_Command {
 
 		$this->dry_run    = (bool) \WP_CLI\Utils\get_flag_value( $assoc, 'dry-run', false );
 		$this->skip_media = (bool) \WP_CLI\Utils\get_flag_value( $assoc, 'skip-media', false );
+		$this->pause      = max( 0, (float) ( $assoc['pause'] ?? 0 ) );
 		$this->base_dir   = rtrim( $assoc['base-dir'] ?? dirname( realpath( $file ) ), '/' );
 		$offset           = max( 0, (int) ( $assoc['offset'] ?? 0 ) );
 		$limit            = isset( $assoc['limit'] ) ? max( 0, (int) $assoc['limit'] ) : PHP_INT_MAX;
@@ -696,6 +702,38 @@ class NFO_Sermons_Import_Command {
 	}
 
 	/**
+	 * download_url() with two retries (5 s, then 20 s): old sites behind
+	 * Cloudflare drop the odd download under load and serve it fine moments later.
+	 */
+	private function download( $source ) {
+		$waits = array( 5, 20 );
+		for ( $try = 0; ; $try++ ) {
+			$tmp = download_url( $source, 600 );
+			// download_url() uses the code http_404 for EVERY non-200 answer; the real status is in the data.
+			$status = is_wp_error( $tmp ) ? (int) ( $tmp->get_error_data()['code'] ?? 0 ) : 0;
+			if ( ! is_wp_error( $tmp ) || $try >= count( $waits ) || in_array( $status, array( 404, 410 ), true ) ) {
+				break;
+			}
+			sleep( $waits[ $try ] );
+		}
+		if ( $this->pause > 0 ) {
+			usleep( (int) ( $this->pause * 1000000 ) );
+		}
+		return $tmp;
+	}
+
+	/** Error code, message and HTTP status, so a blank HTTP/2 reason still says something. */
+	private function describe_error( WP_Error $error ) {
+		$data = $error->get_error_data();
+		$msg  = trim( $error->get_error_message() );
+		if ( is_array( $data ) && isset( $data['code'] ) ) {
+			// e.g. "HTTP 521", not download_url()'s misleading "http_404".
+			return 'HTTP ' . $data['code'] . ( '' !== $msg ? ' ' . $msg : '' );
+		}
+		return $error->get_error_code() . ( '' !== $msg ? ': ' . $msg : '' );
+	}
+
+	/**
 	 * Get a file into the media library and return its attachment ID ("" if
 	 * none). A file already imported for this sermon and column is reused,
 	 * so re-runs don't download again.
@@ -721,9 +759,9 @@ class NFO_Sermons_Import_Command {
 		}
 
 		if ( $this->is_url( $source ) ) {
-			$tmp = download_url( $source, 600 );
+			$tmp = $this->download( $source );
 			if ( is_wp_error( $tmp ) ) {
-				$this->warnings[] = "{$row['source_id']}: couldn't download $column ($source): " . $tmp->get_error_message();
+				$this->warnings[] = "{$row['source_id']}: couldn't download $column ($source): " . $this->describe_error( $tmp );
 				return '';
 			}
 			$name = basename( (string) wp_parse_url( $source, PHP_URL_PATH ) );

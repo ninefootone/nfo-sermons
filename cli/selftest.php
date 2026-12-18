@@ -50,7 +50,10 @@ class NFO_Sermons_Selftest_Command {
 
 		$front = array( 'Sermon listing' => get_post_type_archive_link( NFO_SERMON_POST_TYPE ) );
 		if ( $front['Sermon listing'] ) {
-			$front['Listing page 2']   = trailingslashit( $front['Sermon listing'] ) . 'page/2/';
+			// Page 2 only exists once there are more talks than fit on page 1 (a new site has none).
+			if ( (int) wp_count_posts( NFO_SERMON_POST_TYPE )->publish > max( 1, (int) get_option( 'posts_per_page' ) ) ) {
+				$front['Listing page 2'] = trailingslashit( $front['Sermon listing'] ) . 'page/2/';
+			}
 			$front['Filtered listing'] = add_query_arg( array( 'q' => 'the', 'book' => 'genesis' ), $front['Sermon listing'] );
 		}
 		if ( $sermon ) {

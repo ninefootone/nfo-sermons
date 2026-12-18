@@ -3,7 +3,7 @@
  * Plugin Name:       NFO Sermons
  * Plugin URI:        https://github.com/ninefootone/nfo-sermons
  * Description:       Sermons, series, speakers and churches. Works without ACF or Elementor.
- * Version:           0.17.2
+ * Version:           0.17.3
  * Requires at least: 6.4
  * Requires PHP:      8.0
  * Author:            ninefootone
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'NFO_SERMONS_VERSION', '0.17.2' );
+define( 'NFO_SERMONS_VERSION', '0.17.3' );
 define( 'NFO_SERMONS_FILE', __FILE__ );
 define( 'NFO_SERMONS_DIR', plugin_dir_path( __FILE__ ) );
 
