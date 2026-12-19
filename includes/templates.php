@@ -330,3 +330,15 @@ add_filter(
 	10,
 	2
 );
+
+/**
+ * No "Archives:" in front of the main listing's title. WordPress adds it in
+ * get_the_archive_title(), which Yoast's %%archive_title%% and some theme
+ * headings use.
+ */
+add_filter(
+	'get_the_archive_title_prefix',
+	static function ( $prefix ) {
+		return is_post_type_archive( NFO_SERMON_POST_TYPE ) ? '' : $prefix;
+	}
+);

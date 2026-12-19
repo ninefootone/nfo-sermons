@@ -31,6 +31,7 @@ class NFO_Sermons_Tag_Sermon_Link extends Data_Tag {
 	protected function register_controls() {
 		$options = nfo_sermons_el_slot_options();
 		$options['video'] = __( 'Video', 'nfo-sermons' );
+		$options['permalink_video'] = __( 'Talk page, video section (#video)', 'nfo-sermons' );
 		foreach ( nfo_sermons_el_taxonomy_options() as $tax => $label ) {
 			/* translators: %s: taxonomy name, e.g. Series */
 			$options[ "term_$tax" ] = sprintf( __( '%s page (first)', 'nfo-sermons' ), $label );
@@ -62,6 +63,11 @@ class NFO_Sermons_Tag_Sermon_Link extends Data_Tag {
 		}
 		$source = ( (string) $this->get_settings( 'source' ) ?: 'audio' );
 
+		// The talk's own page, jumping to the element whose CSS ID is "video".
+		if ( 'permalink_video' === $source ) {
+			$url = get_permalink( $post_id );
+			return $url ? esc_url( $url . '#video' ) : '';
+		}
 		if ( 'video' === $source ) {
 			return esc_url( get_post_meta( $post_id, 'nfo_sermon_videourl', true ) );
 		}
