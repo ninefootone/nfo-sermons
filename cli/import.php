@@ -60,6 +60,7 @@ class NFO_Sermons_Import_Command {
 	 *
 	 * [--redirects=<file>]
 	 * : Where to write the old URL → new URL list. Default: next to the CSV, ending -redirects.csv.
+	 * A run with --offset above 0 adds to the list (batches build one file); --offset=0 or none starts it afresh.
 	 *
 	 * [--pause=<seconds>]
 	 * : Wait this long after each download, to go easy on the old site. Default 0.
@@ -163,14 +164,19 @@ class NFO_Sermons_Import_Command {
 		}
 
 		if ( $redirects ) {
-			$fh = fopen( $redirects_file, 'w' );
+			// Batches (--offset > 0) add to the list the first batch started,
+			// so a run in batches ends with one complete file.
+			$append = $offset > 0 && is_file( $redirects_file ) && filesize( $redirects_file ) > 0;
+			$fh     = fopen( $redirects_file, $append ? 'a' : 'w' );
 			if ( $fh ) {
-				fputcsv( $fh, array( 'old_url', 'new_url' ) );
+				if ( ! $append ) {
+					fputcsv( $fh, array( 'old_url', 'new_url' ) );
+				}
 				foreach ( $redirects as $r ) {
 					fputcsv( $fh, $r );
 				}
 				fclose( $fh );
-				WP_CLI::log( "Redirect list: $redirects_file" );
+				WP_CLI::log( ( $append ? 'Added to redirect list: ' : 'Redirect list: ' ) . $redirects_file );
 			}
 		}
 
