@@ -21,6 +21,7 @@ function nfo_sermons_setting_defaults() {
 		'slug_service'       => 'service',
 		'slug_topic'         => 'topic',
 		'slug_church_address' => '',     // e.g. %church%/resources/talks; '' = use the Church base.
+		'legacy_paths'       => '',     // Old sermon plugin listing pages, e.g. "resources, sermons" (includes/legacy.php).
 		// Features.
 		'multi_church'       => '1',
 		'service_enabled'    => '1',
@@ -96,6 +97,7 @@ function nfo_sermons_setting_fields() {
 				'slug_service' => array( 'path', __( 'Service', 'nfo-sermons' ), __( 'e.g. service, or nested under the listing: talks/service', 'nfo-sermons' ) ),
 				'slug_topic'   => array( 'path', __( 'Topic', 'nfo-sermons' ), __( 'e.g. topic, or nested under the listing: talks/topic', 'nfo-sermons' ) ),
 				'slug_church_address' => array( 'pattern', __( 'Church sermon page (optional)', 'nfo-sermons' ), __( 'For multi-church sites that want each church\'s sermons under its own section, e.g. %church%/resources/talks gives /arborfield/resources/talks/. %church% is the church\'s slug, which must match its page slug. Leave blank to use the Church address above.', 'nfo-sermons' ) ),
+				'legacy_paths' => array( 'text', __( 'Old sermon plugin pages', 'nfo-sermons' ), __( 'Only for sites moved from the old ninefootone sermon plugin. The addresses of its old listing pages, separated by commas, e.g. resources, sermons. Old links such as resources/?series=… then go to the right series, speaker or search. Blank: off.', 'nfo-sermons' ) ),
 			),
 		),
 		'features'  => array(

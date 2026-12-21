@@ -50,6 +50,13 @@ function nfo_sermons_save_post( $post_id, $post ) {
 	// 2. Sermon date. If it was never set (no ACF yet, or a bad value),
 	// take it from the post date so the sort keys are never empty.
 	$date = get_post_meta( $post_id, 'nfo_sermon_date', true );
+	// The old ninefootone sermon plugin used the same key for a Unix
+	// timestamp. Read as Ymd it would wreck the post date, so convert it
+	// (a sermon saved before `wp nfo-sermons legacy-convert` has run).
+	if ( preg_match( '/^\d{9,10}$/', (string) $date ) ) {
+		$date = wp_date( 'Ymd', (int) $date );
+		nfo_sermons_update_field( $post_id, 'nfo_sermon_date', $date );
+	}
 	if ( '' === $date ) {
 		$date = get_post_time( 'Ymd', false, $post );
 		nfo_sermons_update_field( $post_id, 'nfo_sermon_date', $date );
