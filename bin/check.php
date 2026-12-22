@@ -8,6 +8,9 @@
  * 3. No nfo_sermons_* function calls itself directly (unbounded recursion,
  *    the cause of the 0.8.1 edit-screen crash).
  * 4. Every require_once'd plugin file exists.
+ * 5. The Settings → Shortcodes & classes cheatsheet lists every shortcode,
+ *    option (with the right default), helper class and Elementor query ID
+ *    (bin/check-shortcodes.php).
  *
  * It can't catch problems that only appear inside WordPress (wrong hook
  * order, another plugin re-firing our hooks, wrong data). For those, run
@@ -127,6 +130,14 @@ foreach ( $calls as $call ) {
 		continue;
 	}
 	$errors[] = "$rel:$line: $name() is called but never defined";
+}
+
+// In its own process, because it needs stand-ins for WordPress functions.
+if ( ! $errors ) {
+	exec( escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( __DIR__ . '/check-shortcodes.php' ) . ' 2>&1', $out, $code );
+	if ( 0 !== $code ) {
+		$errors = $out ? $out : array( 'bin/check-shortcodes.php failed' );
+	}
 }
 
 if ( $errors ) {

@@ -369,6 +369,7 @@ function nfo_sermons_settings_page() {
 			<?php foreach ( nfo_sermons_setting_fields() as $section_key => $section ) : ?>
 				<a href="#<?php echo esc_attr( $section_key ); ?>" class="nav-tab" data-tab="<?php echo esc_attr( $section_key ); ?>"><?php echo esc_html( $section['tab'] ?? $section['title'] ); ?></a>
 			<?php endforeach; ?>
+			<a href="#shortcodes" class="nav-tab" data-tab="shortcodes"><?php esc_html_e( 'Shortcodes & classes', 'nfo-sermons' ); ?></a>
 		</nav>
 		<?php // novalidate: a field in a hidden tab can't show the browser's error, so the server checks instead. ?>
 		<form method="post" action="options.php" novalidate>
@@ -440,6 +441,8 @@ function nfo_sermons_settings_page() {
 			<?php endforeach; ?>
 			<?php submit_button(); ?>
 		</form>
+		<?php // Outside the form: a reference, with nothing to save. ?>
+		<div class="nfo-settings-tab" id="nfo-tab-shortcodes" data-tab="shortcodes" data-no-save><?php nfo_sermons_shortcode_help_page(); ?></div>
 	</div>
 	<style>.nfo-settings-tabs{margin-bottom:8px}.js .nfo-settings-tab{display:none}.js .nfo-settings-tab.is-active{display:block}</style>
 	<script>
@@ -452,6 +455,7 @@ function nfo_sermons_settings_page() {
 				key = tabs.first().data( 'tab' );
 			}
 			tabs.removeClass( 'is-active' ).filter( '[data-tab="' + key + '"]' ).addClass( 'is-active' );
+			tabs.closest( 'form' ).toggle( ! tabs.filter( '.is-active' ).is( '[data-no-save]' ) );
 			links.removeClass( 'nav-tab-active' ).removeAttr( 'aria-current' ).filter( '[data-tab="' + key + '"]' ).addClass( 'nav-tab-active' ).attr( 'aria-current', 'page' );
 			try { window.sessionStorage.setItem( 'nfoSettingsTab', key ); } catch ( e ) {}
 		}
