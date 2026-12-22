@@ -1,11 +1,12 @@
 <?php
 /**
- * Settings → Shortcodes: a cheatsheet of every shortcode and option.
+ * Settings → Shortcodes & classes: a cheatsheet of every shortcode and
+ * option, helper class and Elementor query ID.
  *
- * Reference only, nothing is saved. When a shortcode or option is added,
- * changed or removed, change it here too: bin/check.php compares this list
- * with what each shortcode really accepts (names and defaults) and fails
- * the build if they differ.
+ * Reference only, nothing is saved. When one is added, changed or removed,
+ * change it here too: bin/check.php compares these lists with the code
+ * (shortcode options and defaults, assets/front.css, the Elementor query
+ * hooks) and fails the build if they differ.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -183,7 +184,71 @@ function nfo_sermons_shortcode_help() {
 }
 
 /**
- * The cheatsheet itself, for the Shortcodes tab.
+ * The page-type helper classes in assets/front.css.
+ *
+ * @return array<string,string> Class => what it does.
+ */
+function nfo_sermons_class_help() {
+	return array(
+		'nfo-main-only'            => __( 'Shows only on the main sermon listing.', 'nfo-sermons' ),
+		'nfo-hide-on-main'         => __( 'Hidden on the main sermon listing.', 'nfo-sermons' ),
+		'nfo-church-only'          => __( 'Shows only on church pages.', 'nfo-sermons' ),
+		'nfo-hide-on-church'       => __( 'Hidden on church pages.', 'nfo-sermons' ),
+		'nfo-main-and-church-only' => __( 'Shows only on the main sermon listing and church pages.', 'nfo-sermons' ),
+		'nfo-hide-on-series'       => __( 'Hidden on series pages, e.g. for a card\'s "Series:" line.', 'nfo-sermons' ),
+		'nfo-hide-on-speaker'      => __( 'Hidden on speaker pages.', 'nfo-sermons' ),
+		'nfo-hide-when-filtered'   => __( 'Hidden while a sermon filter or search is on, e.g. for the latest sermon block.', 'nfo-sermons' ),
+	);
+}
+
+/**
+ * The Elementor query IDs in integrations/elementor/elementor.php.
+ *
+ * @return array<string,string> Query ID => what it does.
+ */
+function nfo_sermons_query_help() {
+	return array(
+		'nfo_featured' => __( 'The latest sermons, as many as "Featured sermons" on the Order tab says. Ignores the filter.', 'nfo-sermons' ),
+		'nfo_main'     => __( 'The full list, following the sermon filter. Leaves out the featured sermons on the pages chosen under "Featured block shows on" on the Order tab, except while filtering.', 'nfo-sermons' ),
+	);
+}
+
+/**
+ * A piece of code with a Copy button.
+ */
+function nfo_sermons_help_copy( $code ) {
+	/* translators: %s: a shortcode, class or query ID */
+	$label = sprintf( __( 'Copy %s', 'nfo-sermons' ), $code );
+	echo '<code>' . esc_html( $code ) . '</code> <button type="button" class="button button-small nfo-sc-copy" aria-label="' . esc_attr( $label ) . '">' . esc_html__( 'Copy', 'nfo-sermons' ) . '</button>';
+}
+
+/**
+ * A two-column table: code to copy, and what it does.
+ *
+ * @param string               $heading First column's heading.
+ * @param array<string,string> $rows    Code => what it does.
+ */
+function nfo_sermons_help_table( $heading, array $rows ) {
+	?>
+	<table class="widefat striped nfo-sc-options nfo-sc-pairs">
+		<thead><tr>
+			<th scope="col" class="nfo-sc-code"><?php echo esc_html( $heading ); ?></th>
+			<th scope="col"><?php esc_html_e( 'What it does', 'nfo-sermons' ); ?></th>
+		</tr></thead>
+		<tbody>
+			<?php foreach ( $rows as $code => $text ) : ?>
+				<tr>
+					<th scope="row"><?php nfo_sermons_help_copy( $code ); ?></th>
+					<td><?php echo esc_html( $text ); ?></td>
+				</tr>
+			<?php endforeach; ?>
+		</tbody>
+	</table>
+	<?php
+}
+
+/**
+ * The cheatsheet itself, for the Shortcodes & classes tab.
  */
 function nfo_sermons_shortcode_help_page() {
 	$all = nfo_sermons_shortcode_help();
@@ -194,13 +259,15 @@ function nfo_sermons_shortcode_help_page() {
 		<?php foreach ( $all as $tag => $help ) : ?>
 			<li><a href="#nfo-sc-<?php echo esc_attr( $tag ); ?>"><?php echo esc_html( $help['title'] ); ?></a></li>
 		<?php endforeach; ?>
+		<li><a href="#nfo-sc-classes"><?php esc_html_e( 'Helper classes', 'nfo-sermons' ); ?></a></li>
+		<li><a href="#nfo-sc-queries"><?php esc_html_e( 'Elementor query IDs', 'nfo-sermons' ); ?></a></li>
 	</ul>
 	<?php foreach ( $all as $tag => $help ) : ?>
 		<section class="nfo-sc" id="nfo-sc-<?php echo esc_attr( $tag ); ?>">
 			<h3><?php echo esc_html( $help['title'] ); ?></h3>
 			<p><?php echo esc_html( $help['use'] ); ?></p>
 			<?php foreach ( $help['examples'] as $example ) : ?>
-				<p class="nfo-sc-example"><code><?php echo esc_html( $example ); ?></code> <button type="button" class="button button-small nfo-sc-copy" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: a shortcode */ __( 'Copy %s', 'nfo-sermons' ), $example ) ); ?>"><?php esc_html_e( 'Copy', 'nfo-sermons' ); ?></button></p>
+				<p class="nfo-sc-example"><?php nfo_sermons_help_copy( $example ); ?></p>
 			<?php endforeach; ?>
 			<table class="widefat striped nfo-sc-options">
 				<thead><tr>
@@ -227,6 +294,16 @@ function nfo_sermons_shortcode_help_page() {
 			</table>
 		</section>
 	<?php endforeach; ?>
+	<section class="nfo-sc" id="nfo-sc-classes">
+		<h2><?php esc_html_e( 'Helper classes', 'nfo-sermons' ); ?></h2>
+		<p><?php esc_html_e( 'These show or hide part of a template by page type. In Elementor, add one to any element under Advanced → CSS Classes, without a dot. They work on sermon pages (the listing, single sermons, series, speakers, churches and so on). On other pages they do nothing, unless the page has one of the shortcodes above.', 'nfo-sermons' ); ?></p>
+		<?php nfo_sermons_help_table( __( 'Class', 'nfo-sermons' ), nfo_sermons_class_help() ); ?>
+	</section>
+	<section class="nfo-sc" id="nfo-sc-queries">
+		<h2><?php esc_html_e( 'Elementor query IDs', 'nfo-sermons' ); ?></h2>
+		<p><?php esc_html_e( 'With Elementor Pro, enter one of these in a Loop Grid or Posts widget under Query → Query ID. On the page of a church, series, speaker, book, service or topic, both show only that page\'s sermons.', 'nfo-sermons' ); ?></p>
+		<?php nfo_sermons_help_table( __( 'Query ID', 'nfo-sermons' ), nfo_sermons_query_help() ); ?>
+	</section>
 	<style>
 	.nfo-sc-index li{display:inline-block;margin:0 16px 4px 0}
 	.nfo-sc{max-width:1100px;margin:32px 0;scroll-margin-top:48px}
@@ -236,7 +313,7 @@ function nfo_sermons_shortcode_help_page() {
 	.nfo-sc-options code{white-space:pre-wrap}
 	.nfo-sc-options tbody th{font-weight:400}
 	.nfo-sc-options tbody .nfo-sc-group{font-weight:600}
-	.nfo-sc-name{width:17%}.nfo-sc-values{width:25%}.nfo-sc-default{width:20%}
+	.nfo-sc-name{width:17%}.nfo-sc-values{width:25%}.nfo-sc-default{width:20%}.nfo-sc-code{width:32%}
 	@media (max-width:782px){
 		.nfo-sc-options,.nfo-sc-options tbody,.nfo-sc-options tr,.nfo-sc-options td,.nfo-sc-options th{display:block;width:auto}
 		.nfo-sc-options thead{display:none}

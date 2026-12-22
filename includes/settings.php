@@ -369,7 +369,7 @@ function nfo_sermons_settings_page() {
 			<?php foreach ( nfo_sermons_setting_fields() as $section_key => $section ) : ?>
 				<a href="#<?php echo esc_attr( $section_key ); ?>" class="nav-tab" data-tab="<?php echo esc_attr( $section_key ); ?>"><?php echo esc_html( $section['tab'] ?? $section['title'] ); ?></a>
 			<?php endforeach; ?>
-			<a href="#shortcodes" class="nav-tab" data-tab="shortcodes"><?php esc_html_e( 'Shortcodes', 'nfo-sermons' ); ?></a>
+			<a href="#shortcodes" class="nav-tab" data-tab="shortcodes"><?php esc_html_e( 'Shortcodes & classes', 'nfo-sermons' ); ?></a>
 		</nav>
 		<?php // novalidate: a field in a hidden tab can't show the browser's error, so the server checks instead. ?>
 		<form method="post" action="options.php" novalidate>

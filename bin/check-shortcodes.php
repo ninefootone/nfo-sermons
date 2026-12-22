@@ -1,11 +1,12 @@
 <?php
 /**
- * Compares the Settings → Shortcodes cheatsheet (admin/shortcode-help.php)
+ * Compares the Settings → Shortcodes & classes cheatsheet (admin/shortcode-help.php)
  * with the shortcodes themselves. Run by bin/check.php.
  *
  * Loads the files that register shortcodes with stand-ins for the few
  * WordPress functions they need, then calls each shortcode as far as its
  * shortcode_atts(), which says exactly what it accepts and its defaults.
+ * Helper classes and Elementor query IDs are read from the source.
  */
 
 if ( 'cli' !== PHP_SAPI ) {
@@ -91,6 +92,25 @@ foreach ( $shortcodes as $tag => $callback ) {
 		if ( ( $m[1] ?? '' ) !== $tag || array_diff( $used[1], array_keys( $pairs ) ) ) {
 			$errors[] = "Cheatsheet: bad example $example";
 		}
+	}
+}
+
+// Page-type classes: the "body… .nfo-x" selectors in front.css.
+preg_match_all( '/^body\S* \.(nfo-[a-z-]+)/m', file_get_contents( $root . '/assets/front.css' ), $classes );
+preg_match_all( "#'elementor/query/([a-z_]+)'#", file_get_contents( $root . '/integrations/elementor/elementor.php' ), $queries );
+foreach ( array(
+	'class'    => array( $classes[1], nfo_sermons_class_help() ),
+	'query ID' => array( $queries[1], nfo_sermons_query_help() ),
+) as $kind => $lists ) {
+	list( $real, $listed ) = $lists;
+	if ( ! $real ) {
+		$errors[] = "Cheatsheet: found no $kind in the source, so this check needs updating";
+	}
+	foreach ( array_diff( $real, array_keys( $listed ) ) as $name ) {
+		$errors[] = "Cheatsheet: $kind $name is missing";
+	}
+	foreach ( array_diff( array_keys( $listed ), $real ) as $name ) {
+		$errors[] = "Cheatsheet: $kind $name doesn't exist";
 	}
 }
 
