@@ -397,10 +397,35 @@ function nfo_sermons_filter_options( $taxonomy, ?WP_Term $context_term ) {
  *   heading_tag  h2-h6, p or div (default h3)
  *   toggle_label  the small-screen button's text when there is no heading
  *           (default "Filter talks"; not shown on larger screens)
+ *   action  where the results show. Default: this page (its Loop Grid, or
+ *           the listing/series page it is on). "listing" sends visitors to
+ *           the main sermon listing instead, e.g. from a landing page that
+ *           only shows the latest sermon; a path such as "/sermons/" or a
+ *           full address on this site also works.
  *   show_button  "yes" keeps the Filter button. By default it is hidden
  *           when JavaScript runs, because dropdowns apply at once and
  *           search applies on Enter; without JavaScript it always shows.
  */
+/**
+ * The form's target for the shortcode's action attribute: '' = $default,
+ * "listing" = the main sermon listing, else a path or address on this site.
+ */
+function nfo_sermons_filter_action_url( $action, $default ) {
+	$action = trim( $action );
+	if ( '' === $action ) {
+		return $default;
+	}
+	if ( 'listing' === strtolower( $action ) ) {
+		$url = get_post_type_archive_link( NFO_SERMON_POST_TYPE );
+		return $url ? $url : $default;
+	}
+	if ( '/' === substr( $action, 0, 1 ) && '//' !== substr( $action, 0, 2 ) ) {
+		return home_url( $action );
+	}
+	// Only this site: a form that sends visitors elsewhere is never wanted here.
+	return wp_parse_url( $action, PHP_URL_HOST ) === wp_parse_url( home_url(), PHP_URL_HOST ) ? $action : $default;
+}
+
 function nfo_sermons_filter_shortcode( $atts ) {
 	$atts = shortcode_atts(
 		array(
@@ -413,6 +438,7 @@ function nfo_sermons_filter_shortcode( $atts ) {
 			'heading'      => '',
 			'heading_tag'  => 'h3',
 			'show_button'  => '',
+			'action'       => '',
 		),
 		$atts,
 		'nfo_sermon_filter'
@@ -478,7 +504,8 @@ function nfo_sermons_filter_shortcode( $atts ) {
 		echo '</' . $tag . '>'; // phpcs:ignore WordPress.Security.EscapeOutput -- whitelisted tag.
 	}
 	$form_class = 'nfo-filter' . ( in_array( strtolower( (string) $atts['show_button'] ), array( 'yes', '1' ), true ) ? ' nfo-filter-keep-button' : '' );
-	echo '<form class="' . esc_attr( $form_class ) . '" method="get" action="' . esc_url( $context['url'] ) . '" role="search" id="' . esc_attr( $form_id ) . '">';
+	$action = nfo_sermons_filter_action_url( (string) $atts['action'], $context['url'] );
+	echo '<form class="' . esc_attr( $form_class ) . '" method="get" action="' . esc_url( $action ) . '" role="search" id="' . esc_attr( $form_id ) . '">';
 
 	foreach ( array_map( 'trim', explode( ',', strtolower( (string) $atts['fields'] ) ) ) as $field ) {
 		$param = $aliases[ $field ] ?? '';
