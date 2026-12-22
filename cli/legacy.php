@@ -570,6 +570,10 @@ class NFO_Sermons_Legacy_Command {
 		// The plugin's own save: every field row, post date from date + time,
 		// Bible books from the passage, audio length/size, term dates.
 		nfo_sermons_save_post( $id, get_post( $id ) );
+		// File paths for Sermon Stats (normally set on save_post, which isn't fired here).
+		if ( function_exists( 'nfo_sermons_sync_paths' ) ) {
+			nfo_sermons_sync_paths( $id );
+		}
 
 		// No passage the book parser knows: use the old book number.
 		$old_book = (int) get_post_meta( $id, 'nfo_biblebook_biblebook', true );
